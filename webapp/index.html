@@ -412,7 +412,7 @@ const note=m=>{const n=$('note');n.textContent=m||'';n.style.display=m?'block':'
 
 const COLS=['customers','projects','staff','time','ata','quotes','settings'];
 const S={};for(const c of COLS)S[c]={};
-const CFG=window.KENOVA||{};const sb=window.supabase&&CFG.url&&!/DIN-/.test(CFG.url)?window.supabase.createClient(CFG.url,CFG.key):null;let session=null,loaded=0;
+const CFG=window.KENOVA||{};const sb=window.supabase&&CFG.url&&CFG.key&&!/DIN-/.test(CFG.url+CFG.key)?window.supabase.createClient(CFG.url,CFG.key):null;let session=null,loaded=0;
 const ui={week:monday(new Date()),proj:null,email:'',ready:false,tPhotos:[],ePhotos:[],aPhotos:[],xSel:new Set()};
 
 const store={
