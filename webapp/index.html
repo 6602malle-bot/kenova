@@ -885,7 +885,7 @@ async function loadAll(){
 let chan=null;
 async function start(){
   ui.email=String(session.user.email||'').toLowerCase();
-  try{const r=await sb.rpc('kn_no_admin_yet');ui.noAdmin=r.data===true;await loadAll();loaded=1;ui.ready=true;note('')}catch(e){console.error(e);ui.ready=true;note('Kunde inte läsa data. Kontrollera nätet och ladda om sidan.')}
+  try{const r=await sb.rpc('kn_no_admin_yet');if(r.error){console.error(r.error);note('Databasen saknar Kenovas tabeller: kör schema.sql i Supabase (SQL Editor). Fel: '+r.error.message)}ui.noAdmin=r.data===true;await loadAll();loaded=1;ui.ready=true;if(!r.error)note('')}catch(e){console.error(e);ui.ready=true;note('Kunde inte läsa data. Kontrollera nätet och ladda om sidan.')}
   render();
   if(!chan)chan=sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
     const r=p.new&&p.new.col?p.new:p.old;if(!r||!S[r.col])return;
