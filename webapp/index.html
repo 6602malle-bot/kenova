@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kennova app</title>
+<title>Kenova app</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1b1e21">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -157,7 +157,7 @@ pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max
 <body>
 <header>
   <div class="bar">
-    <div class="logo"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#ff5a1f"/><path d="M9 7v18M9 16l10-9M13 13l9 12" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Kennova</div>
+    <div class="logo"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#ff5a1f"/><path d="M9 7v18M9 16l10-9M13 13l9 12" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Kenova</div>
     <div class="who" id="who" hidden><span class="rl" id="role-tag">Admin</span><span id="me-name"></span><button class="btn sm" id="logout" style="background:transparent;color:#f4f2ee;border-color:#3a3f44">Logga ut</button></div>
   </div>
   <nav class="tabs" aria-label="Vyer" id="tabs"></nav>
@@ -168,7 +168,7 @@ pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max
 
   <section id="v-login" hidden>
     <div class="pick card">
-      <h1>Logga in på Kennova</h1>
+      <h1>Logga in på Kenova</h1>
       <form id="f-login" style="display:grid;gap:12px;margin-top:16px">
         <label>Din e-postadress<input type="email" id="li-email" autocomplete="email" required></label>
         <button class="btn p" type="submit" id="li-send">Skicka inloggningskod</button>
@@ -412,7 +412,7 @@ const note=m=>{const n=$('note');n.textContent=m||'';n.style.display=m?'block':'
 
 const COLS=['customers','projects','staff','time','ata','quotes','settings'];
 const S={};for(const c of COLS)S[c]={};
-const CFG=window.KENNOVA||{};const sb=window.supabase&&CFG.url&&!/DIN-/.test(CFG.url)?window.supabase.createClient(CFG.url,CFG.key):null;let session=null,loaded=0;
+const CFG=window.KENOVA||{};const sb=window.supabase&&CFG.url&&!/DIN-/.test(CFG.url)?window.supabase.createClient(CFG.url,CFG.key):null;let session=null,loaded=0;
 const ui={week:monday(new Date()),proj:null,email:'',ready:false,tPhotos:[],ePhotos:[],aPhotos:[],xSel:new Set()};
 
 const store={
@@ -731,7 +731,7 @@ function paxml(){
   <header>
     <version>2.0</version>
     <datum>${ymd(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}:00</datum>
-    <programnamn>Kennova</programnamn>${co.org?`\n    <foretagorgnr>${xe(co.org)}</foretagorgnr>`:''}${co.name?`\n    <foretagnamn>${xe(co.name)}</foretagnamn>`:''}
+    <programnamn>Kenova</programnamn>${co.org?`\n    <foretagorgnr>${xe(co.org)}</foretagorgnr>`:''}${co.name?`\n    <foretagnamn>${xe(co.name)}</foretagnamn>`:''}
   </header>
   <tidtransaktioner>
 ${tid.join('\n')}

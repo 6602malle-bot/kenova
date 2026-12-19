@@ -1,4 +1,4 @@
--- Kennova: databas, behörigheter och fotolagring för Supabase.
+-- Kenova: databas, behörigheter och fotolagring för Supabase.
 -- Kör hela filen en gång i Supabase: SQL Editor > New query > klistra in > Run.
 
 -- 1. En tabell för allt: kunder, projekt, personal, tid, ÄTA, offerter och inställningar.

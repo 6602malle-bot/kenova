@@ -1,4 +1,4 @@
-# Kennova
+# Kenova
 
 Tidrapportering och CRM för bygg- och hantverksföretag.
 
