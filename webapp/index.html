@@ -139,6 +139,17 @@ dialog{border:0;border-radius:14px;padding:0;width:min(540px,calc(100vw - 24px))
 dialog.wide{width:min(900px,calc(100vw - 24px))}
 dialog::backdrop{background:rgba(10,12,14,.55)}
 dialog form{display:grid;gap:12px;padding:22px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:14px}
+.bars .b{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:12px;color:var(--soft);min-width:0}
+.bars .b i{display:block;width:100%;max-width:38px;background:var(--acc);border-radius:4px 4px 0 0}
+.bars .b em{font-style:normal;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+table.r{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+table.r th{font-size:13px;color:var(--soft);font-weight:600;text-align:left;padding:8px 6px;border-bottom:1.5px solid var(--line)}
+table.r td{padding:9px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.r tfoot td{font-weight:700;border-bottom:0}
+table.r .r{text-align:right}
+.neg{color:var(--acc2)}.pos{color:var(--ok)}
+@media print{header,.noprint,.tabs{display:none!important}main{padding:0}.card{break-inside:avoid;border-color:#ccc}.kpi.hot{background:#fff;color:#000}.kpi.hot b{color:#000}}
 dialog .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 dialog .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media(max-width:560px){dialog .row3{grid-template-columns:minmax(0,1fr)}}
@@ -282,6 +293,28 @@ pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max
     </div>
   </section>
 
+  <section id="v-rapporter" hidden>
+    <div class="head"><div><h1>Rapporter</h1><p id="r-sub">Tid, lönsamhet och försäljning för vald period.</p></div>
+      <div class="split noprint"><button class="btn" id="r-csv">Ladda ner CSV</button><button class="btn" id="r-print">Skriv ut</button></div></div>
+    <div class="card noprint"><div class="tf" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+      <label>Period<select id="r-per"><option value="m0">Denna månad</option><option value="m1">Förra månaden</option><option value="w0">Denna vecka</option><option value="w1">Förra veckan</option><option value="q0">Detta kvartal</option><option value="y0">I år</option><option value="y1">Förra året</option><option value="x">Eget datum</option></select></label>
+      <label>Från<input type="date" id="r-from"></label><label>Till<input type="date" id="r-to"></label>
+      <label>Projekt<select id="r-proj"></select></label><label>Person<select id="r-staff"></select></label>
+    </div></div>
+    <div class="grid k4 sec" id="r-kpi"></div>
+    <div class="grid k2e sec">
+      <div class="card"><h2>Arbetstimmar per vecka</h2><div id="r-weeks"></div></div>
+      <div class="card"><h2>Fakturerat och ofakturerat</h2><div id="r-bill"></div></div>
+    </div>
+    <div class="card sec"><h2>Lönsamhet per projekt</h2><p class="muted" style="margin:4px 0 0">Intäkt är arbete, resor och material till projektets priser plus godkända ÄTA. Kostnad är timmar gånger personens kostnad per timme (sätts under Personal) plus material.</p><div class="scroll" id="r-proj-t"></div></div>
+    <div class="card sec"><h2>Tid per person</h2><p class="muted" style="margin:4px 0 0">Normaltid är 8 timmar per vardag i perioden, fram till idag.</p><div class="scroll" id="r-staff-t"></div></div>
+    <div class="grid k2e sec">
+      <div class="card"><h2>Försäljning per kund</h2><div class="scroll" id="r-cust-t"></div></div>
+      <div class="card"><h2>Offerter i perioden</h2><div id="r-quotes"></div></div>
+    </div>
+    <div class="card sec"><h2>Saknad tidrapportering</h2><p class="muted" style="margin:4px 0 0">Vardagar i perioden där någon har rapporterat mindre än 8 timmar.</p><div class="list" id="r-miss"></div></div>
+  </section>
+
   <section id="v-export" hidden>
     <div class="head"><div><h1>Export</h1><p>Löneunderlag till Fortnox Lön och fakturaunderlag för Fortnox Fakturering.</p></div>
       <div class="split"><label>Från<input type="date" id="x-from"></label><label>Till<input type="date" id="x-to"></label></div></div>
@@ -343,6 +376,7 @@ pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max
   <h2 id="ds-title">Person</h2>
   <label>Namn<input id="st-name" required></label>
   <div class="row2"><label>Roll<input id="st-role" placeholder="Till exempel snickare"></label><label>Anställningsnr i Fortnox<input id="st-nr"></label></div>
+  <label>Kostnad per timme (kr, inkl. sociala avgifter)<input id="st-cost" type="number" min="0" step="10" placeholder="Används i lönsamhetsrapporten, syns bara för admin"></label>
   <div class="row2"><label>E-post (för inloggning)<input id="st-email" type="email"></label><label>Behörighet<select id="st-access"><option value="anställd">Anställd</option><option value="admin">Admin</option><option value="inaktiv">Inaktiv</option></select></label></div>
   <div class="acts"><button type="button" class="btn ghost del" id="st-del">Ta bort</button><button type="button" class="btn" data-close>Avbryt</button><button class="btn p" type="submit">Spara</button></div>
 </form></dialog>
@@ -465,10 +499,11 @@ function fillSelects(){
   opts('at-proj',isAdmin()?allP:projs);opts('te-proj',allP);
   opts('pr-cust',custs,null,'Ingen kund');
   opts('q-cust',custs,null,'Välj kund');
+  opts('r-proj',allP,null,'Alla projekt');opts('r-staff',staff,null,'Alla personer');
 }
 
 /* views */
-const TABS_ADMIN=[['oversikt','Översikt'],['tid','Tidrapport'],['projekt','Projekt'],['ata','ÄTA'],['offerter','Offerter'],['kunder','Kunder'],['personal','Personal'],['export','Export']];
+const TABS_ADMIN=[['oversikt','Översikt'],['tid','Tidrapport'],['projekt','Projekt'],['ata','ÄTA'],['offerter','Offerter'],['kunder','Kunder'],['personal','Personal'],['rapporter','Rapporter'],['export','Export']];
 const TABS_EMP=[['tid','Tidrapport'],['projekt','Projekt'],['ata','ÄTA']];
 const ALL=['login','setup','valj',...TABS_ADMIN.map(t=>t[0])];
 const tabs=()=>isAdmin()?TABS_ADMIN:TABS_EMP;
@@ -490,7 +525,7 @@ function render(){
   $('role-tag').textContent=isAdmin()?'Admin':'Anställd';$('role-tag').hidden=!me();
   $('who').hidden=!session;$('me-name').textContent=me()?.name||ui.email;
   $('t-staff-l').hidden=!isAdmin();$('w-staff').hidden=!isAdmin();
-  ({login:()=>{},setup:()=>{},valj:rPick,oversikt:rOver,tid:rTid,projekt:rProj,ata:rAta,offerter:rQuotes,kunder:rKund,personal:rPers,export:rExport})[v]();
+  ({login:()=>{},setup:()=>{},valj:rPick,oversikt:rOver,tid:rTid,projekt:rProj,ata:rAta,offerter:rQuotes,kunder:rKund,personal:rPers,rapporter:rRap,export:rExport})[v]();
 }
 const emptyMsg=m=>`<div class="empty">${m}</div>`;
 
@@ -578,6 +613,77 @@ function rAta(){
   $('a-kpi').innerHTML=[['väntar','Väntar på kund'],['godkänd','Godkänt, ej fakturerat'],['fakturerad','Fakturerat'],['nekad','Nekat']].map(([k,l],i)=>`<div class="card kpi${i===1?' hot':''}"><b>${kr(sum(k))}</b><span>${l}</span></div>`).join('');
   $('a-list').innerHTML=as.length?as.map(aRow).join(''):emptyMsg('Inga ÄTA registrerade.');
 }
+
+/* rapporter */
+function rRange(){
+  const v=$('r-per').value,d=new Date(),y=d.getFullYear(),m=d.getMonth();let f,t;
+  if(v==='x'){if(!$('r-from').value)$('r-from').value=ymd(new Date(y,m,1));if(!$('r-to').value)$('r-to').value=today();return[$('r-from').value,$('r-to').value]}
+  if(v==='m0'){f=new Date(y,m,1);t=new Date(y,m+1,0)}
+  else if(v==='m1'){f=new Date(y,m-1,1);t=new Date(y,m,0)}
+  else if(v==='w0'){f=monday(d);t=addDays(f,6)}
+  else if(v==='w1'){f=addDays(monday(d),-7);t=addDays(f,6)}
+  else if(v==='q0'){const q=Math.floor(m/3)*3;f=new Date(y,q,1);t=new Date(y,q+3,0)}
+  else if(v==='y0'){f=new Date(y,0,1);t=new Date(y,11,31)}
+  else{f=new Date(y-1,0,1);t=new Date(y-1,11,31)}
+  $('r-from').value=ymd(f);$('r-to').value=ymd(t);return[ymd(f),ymd(t)]
+}
+const workdays=(f,t)=>{const out=[];for(let d=parse(f),e=parse(t);d<=e;d=addDays(d,1))if(d.getDay()%6)out.push(ymd(d));return out};
+const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
+let rLast=null;
+function rRap(){
+  const[f,t]=rRange(),pf=$('r-proj').value,sf=$('r-staff').value,costs=S.settings.costs||{};
+  $('r-sub').textContent=`${parse(f).toLocaleDateString('sv-SE',{day:'numeric',month:'short',year:'numeric'})} – ${parse(t).toLocaleDateString('sv-SE',{day:'numeric',month:'short',year:'numeric'})}${pf?' · '+pName(pf):''}${sf?' · '+sName(sf):''}`;
+  const T=arr('time').filter(r=>r.date>=f&&r.date<=t&&(!pf||r.projectId===pf)&&(!sf||r.staffId===sf));
+  const A=arr('ata').filter(a=>a.status!=='nekad'&&a.status!=='väntar'&&(a.date||'')>=f&&(a.date||'')<=t&&(!pf||a.projectId===pf)&&!sf);
+  const val=r=>{const p=S.projects[r.projectId]||{},q=+r.qty||0;return r.kind==='arbete'?q*(+p.rate||0):r.kind==='resa'?q*(+p.kmRate||0):q};
+  // projekt
+  const P={};const gp=id=>P[id]=P[id]||{h:0,km:0,mat:0,inc:0,cost:0,ata:0,billed:0,unb:0};
+  for(const r of T){const g=gp(r.projectId),q=+r.qty||0,v=val(r);g.inc+=v;r.billed?g.billed+=v:g.unb+=v;
+    if(r.kind==='arbete'){g.h+=q;g.cost+=q*(+costs[r.staffId]||0)}else if(r.kind==='resa')g.km+=q;else{g.mat+=q;g.cost+=q}}
+  for(const a of A){const g=gp(a.projectId),v=+a.amount||0;g.ata+=v;g.inc+=v;a.status==='fakturerad'?g.billed+=v:g.unb+=v}
+  const tot={h:0,km:0,mat:0,inc:0,cost:0,ata:0,billed:0,unb:0};for(const g of Object.values(P))for(const k in tot)tot[k]+=g[k];
+  const anyCost=Object.keys(costs).length>0;
+  $('r-kpi').innerHTML=[[kr(tot.inc),'Intäkt i perioden, exkl. moms',1],[hrs(tot.h),'Arbetstimmar'],[anyCost?kr(tot.inc-tot.cost):'–',anyCost?'Täckningsbidrag ('+pct(tot.inc-tot.cost,tot.inc)+')':'Täckningsbidrag: ange kostnad per timme under Personal'],[kr(tot.h?T.filter(r=>r.kind==='arbete').reduce((x,r)=>x+val(r),0)/tot.h:0),'Snittpris per arbetad timme']].map(([b,l,h])=>`<div class="card kpi${h?' hot':''}"><b>${b}</b><span>${l}</span></div>`).join('');
+  // veckor
+  const W={};for(const r of T)if(r.kind==='arbete'){const k=ymd(monday(parse(r.date)));W[k]=(W[k]||0)+(+r.qty||0)}
+  const wk=[];for(let d=monday(parse(f));ymd(d)<=t;d=addDays(d,7))wk.push(ymd(d));
+  const show=wk.slice(-26),mx=Math.max(1,...show.map(k=>W[k]||0));
+  $('r-weeks').innerHTML=show.length?`<div class="bars">${show.map(k=>{const h=W[k]||0;return`<div class="b" title="Vecka ${isoWeek(parse(k))}: ${hrs(h)}">${show.length<=14?`<em>${h?Math.round(h):''}</em>`:''}<i style="height:${h/mx*100}%"></i><span>v${isoWeek(parse(k))}</span></div>`}).join('')}</div>`:emptyMsg('Ingen tid i perioden.');
+  // fakturerat
+  const bt=tot.billed+tot.unb;
+  $('r-bill').innerHTML=bt?`<div style="margin-top:14px"><div class="split" style="justify-content:space-between"><span>Fakturerat</span><span class="num">${kr(tot.billed)}</span></div><div class="meter"><i style="width:${tot.billed/bt*100}%"></i></div></div>
+    <div style="margin-top:14px"><div class="split" style="justify-content:space-between"><span>Ej fakturerat</span><span class="num">${kr(tot.unb)}</span></div><div class="meter"><i class="over" style="width:${tot.unb/bt*100}%"></i></div></div>
+    <div class="list" style="margin-top:10px">${[['Arbete',T.filter(r=>r.kind==='arbete').reduce((x,r)=>x+val(r),0)],['Resor ('+tot.km.toLocaleString('sv-SE')+' km)',T.filter(r=>r.kind==='resa').reduce((x,r)=>x+val(r),0)],['Material',tot.mat],['ÄTA',tot.ata]].map(([l,v])=>`<div class="item"><div class="main">${l}</div><span class="num">${kr(v)}</span></div>`).join('')}</div>`:emptyMsg('Inget att visa i perioden.');
+  // projekttabell
+  const pr=Object.entries(P).map(([id,g])=>({id,...g,p:S.projects[id]||{}})).sort((a,b)=>b.inc-a.inc);
+  const db=g=>g.inc-g.cost;
+  $('r-proj-t').innerHTML=pr.length?`<table class="r"><thead><tr><th>Projekt</th><th class="r">Timmar</th><th class="r">Budget</th><th class="r">Intäkt</th><th class="r">Kostnad</th><th class="r">Täckningsbidrag</th><th class="r">TB %</th></tr></thead><tbody>${pr.map(g=>{const b=+g.p.budgetHours||0,used=b?projStats(g.id).h:0;return`<tr><td><b>${esc(pName(g.id))}</b><br><small class="muted">${esc(cName(g.p.customerId)||'')}</small></td><td class="r">${hrs(g.h)}</td><td class="r ${b&&used>b?'neg':''}">${b?pct(used,b)+' av '+hrs(b):'–'}</td><td class="r">${kr(g.inc)}</td><td class="r">${anyCost?kr(g.cost):'–'}</td><td class="r ${anyCost?(db(g)<0?'neg':'pos'):''}">${anyCost?kr(db(g)):'–'}</td><td class="r">${anyCost?pct(db(g),g.inc):'–'}</td></tr>`}).join('')}</tbody><tfoot><tr><td>Summa</td><td class="r">${hrs(tot.h)}</td><td></td><td class="r">${kr(tot.inc)}</td><td class="r">${anyCost?kr(tot.cost):'–'}</td><td class="r">${anyCost?kr(tot.inc-tot.cost):'–'}</td><td class="r">${anyCost?pct(tot.inc-tot.cost,tot.inc):'–'}</td></tr></tfoot></table>`:emptyMsg('Inga projekt med tid i perioden.');
+  // personer
+  const wd=workdays(f,t<today()?t:today()),norm=wd.length*8;
+  const Pp={};for(const r of T){const g=Pp[r.staffId]=Pp[r.staffId]||{h:0,km:0,ut:0,days:new Set(),proj:new Set(),val:0};const q=+r.qty||0;if(r.kind==='arbete'){g.h+=q;g.days.add(r.date);g.val+=val(r)}else if(r.kind==='resa')g.km+=q;else if(r.paidBy==='egen')g.ut+=q;g.proj.add(r.projectId)}
+  const ss=(sf?[S.staff[sf]&&{id:sf,...S.staff[sf]}]:arr('staff').filter(s=>s.access!=='inaktiv'||Pp[s.id])).filter(Boolean).sort(byName);
+  $('r-staff-t').innerHTML=ss.length?`<table class="r"><thead><tr><th>Person</th><th class="r">Timmar</th><th class="r">Av normaltid</th><th class="r">Dagar</th><th class="r">Projekt</th><th class="r">Km</th><th class="r">Utlägg</th><th class="r">Fakturerbart</th></tr></thead><tbody>${ss.map(s=>{const g=Pp[s.id]||{h:0,km:0,ut:0,days:new Set(),proj:new Set(),val:0};return`<tr><td><b>${esc(s.name)}</b><br><small class="muted">${esc(s.role||'')}</small></td><td class="r">${hrs(g.h)}</td><td class="r ${norm&&g.h<norm*.9?'neg':''}">${norm?pct(g.h,norm):'–'}</td><td class="r">${g.days.size}</td><td class="r">${g.proj.size}</td><td class="r">${g.km.toLocaleString('sv-SE')}</td><td class="r">${kr(g.ut)}</td><td class="r">${kr(g.val)}</td></tr>`}).join('')}</tbody></table>`:emptyMsg('Ingen personal.');
+  // kunder
+  const C={};for(const g of pr){const c=g.p.customerId||'';C[c]=(C[c]||0)+g.inc}
+  const cr=Object.entries(C).sort((a,b)=>b[1]-a[1]),cmx=Math.max(1,...cr.map(x=>x[1]));
+  $('r-cust-t').innerHTML=cr.length?cr.map(([c,v])=>`<div style="margin-top:12px"><div class="split" style="justify-content:space-between"><span>${esc(cName(c)||'Ingen kund')}</span><span class="num">${kr(v)}</span></div><div class="meter"><i style="width:${v/cmx*100}%"></i></div></div>`).join(''):emptyMsg('Ingen försäljning i perioden.');
+  // offerter
+  const Q=arr('quotes').filter(q=>{const d=(q.created||'').slice(0,10);return d>=f&&d<=t});
+  const qs=st=>Q.filter(q=>q.status===st),qv=l=>l.reduce((x,q)=>x+qTotals(q).net,0),dec=qs('accepterad').length+qs('nekad').length;
+  $('r-quotes').innerHTML=Q.length?`<div class="list" style="margin-top:6px">${[['Skapade',Q],['Skickade, väntar svar',qs('skickad')],['Accepterade',qs('accepterad')],['Nekade',qs('nekad')]].map(([l,x])=>`<div class="item"><div class="main">${l}<small>${x.length} st</small></div><span class="num">${kr(qv(x))}</span></div>`).join('')}<div class="item"><div class="main"><b>Vinstandel</b><small>Accepterade av besvarade offerter</small></div><span class="num">${dec?pct(qs('accepterad').length,dec):'–'}</span></div></div>`:emptyMsg('Inga offerter skapade i perioden.');
+  // saknad tid
+  const miss=[];const H={};for(const r of arr('time'))if(r.kind==='arbete'&&r.date>=f&&r.date<=t)H[r.staffId+'|'+r.date]=(H[r.staffId+'|'+r.date]||0)+(+r.qty||0);
+  for(const s of (sf?ss:arr('staff').filter(s=>s.access!=='inaktiv')).sort(byName)){const d=wd.filter(x=>(H[s.id+'|'+x]||0)<8);if(d.length)miss.push({s,d,h:d.reduce((x,y)=>x+8-(H[s.id+'|'+y]||0),0)})}
+  $('r-miss').innerHTML=miss.length?miss.map(m=>`<div class="item"><div class="main"><b>${esc(m.s.name)}</b><small>${m.d.slice(0,12).map(x=>parse(x).toLocaleDateString('sv-SE',{weekday:'short',day:'numeric',month:'short'})).join(', ')}${m.d.length>12?' och '+(m.d.length-12)+' till':''}</small></div><span class="tag a">${m.d.length} dagar</span><span class="num">${hrs(m.h)} saknas</span></div>`).join(''):emptyMsg('Alla har rapporterat full tid. Bra jobbat!');
+  rLast={f,t,pr,ss,Pp,anyCost};
+}
+['r-per','r-from','r-to','r-proj','r-staff'].forEach(i=>$(i).addEventListener('change',e=>{if(i==='r-from'||i==='r-to')$('r-per').value='x';rRap()}));
+$('r-print').addEventListener('click',()=>print());
+$('r-csv').addEventListener('click',()=>{if(!rLast)return;const{f,t,pr,ss,Pp,anyCost}=rLast;const rows=[['Rapport',`${f} – ${t}`],[],['Projekt','Kund','Timmar','Km','Material (kr)','ÄTA (kr)','Intäkt (kr)','Kostnad (kr)','Täckningsbidrag (kr)','Fakturerat (kr)','Ej fakturerat (kr)']];
+  for(const g of pr)rows.push([pName(g.id),cName(g.p.customerId),Math.round(g.h*100)/100,g.km,Math.round(g.mat),Math.round(g.ata),Math.round(g.inc),anyCost?Math.round(g.cost):'',anyCost?Math.round(g.inc-g.cost):'',Math.round(g.billed),Math.round(g.unb)]);
+  rows.push([],['Person','Roll','Timmar','Dagar','Km','Utlägg (kr)','Fakturerbart (kr)']);
+  for(const s of ss){const g=Pp[s.id];rows.push([s.name,s.role||'',g?Math.round(g.h*100)/100:0,g?g.days.size:0,g?g.km:0,g?Math.round(g.ut):0,g?Math.round(g.val):0])}
+  saveFile(`Rapport_${f}_${t}.csv`,toCsv(rows))});
 
 /* quotes */
 const QST={utkast:['Utkast',''],skickad:['Skickad','a'],accepterad:['Accepterad','ok'],nekad:['Nekad','']};
@@ -790,7 +896,7 @@ function ataDlg(id,pid){const a=id?S.ata[id]:{status:'väntar',date:today(),proj
   $('at-status').disabled=!isAdmin();ui.aPhotos=[...(a.photos||[])];drawPhotos('at-photos',ui.aPhotos,'a');
   $('at-del').hidden=!id;open('d-ata')}
 function staffDlg(id){const s=id?S.staff[id]:{};edit.staff=id||null;$('ds-title').textContent=id?'Ändra person':'Ny person';$('st-name').value=s.name||'';$('st-role').value=s.role||'';$('st-nr').value=s.nr||'';
-  $('st-email').value=s.email||'';$('st-access').value=s.access||'anställd';$('st-del').hidden=!id||id===myStaff();open('d-staff')}
+  $('st-email').value=s.email||'';$('st-cost').value=(S.settings.costs||{})[id]||'';$('st-access').value=s.access||'anställd';$('st-del').hidden=!id||id===myStaff();open('d-staff')}
 function timeDlg(id){const t=S.time[id];edit.time=id;$('te-date').value=t.date;$('te-qty').value=t.qty;$('te-proj').value=t.projectId;$('te-note').value=t.note||'';ui.ePhotos=[...(t.photos||[])];drawPhotos('te-photos',ui.ePhotos,'e');open('d-time')}
 function coDlg(){const c=company();$('co-name').value=c.name||'';$('co-org').value=c.org||'';$('co-bg').value=c.bg||'';$('co-addr').value=c.addr||'';$('co-phone').value=c.phone||'';$('co-email').value=c.email||'';$('co-fskatt').checked=!!c.fskatt;open('d-co')}
 
@@ -801,7 +907,8 @@ $('f-proj').addEventListener('submit',()=>{const id=edit.proj||uid(),o=S.project
 $('f-ata').addEventListener('submit',()=>{const id=edit.ata||uid(),o=S.ata[id]||{created:new Date().toISOString(),by:myStaff()||''};
   store.put('ata',id,{...o,projectId:$('at-proj').value,title:$('at-title').value.trim(),amount:+$('at-amount').value||0,date:$('at-date').value,status:isAdmin()?$('at-status').value:(o.status||'väntar'),photos:[...ui.aPhotos]});toast('ÄTA sparades')});
 $('f-staff').addEventListener('submit',()=>{const id=edit.staff||uid(),o=S.staff[id]||{created:new Date().toISOString()};
-  store.put('staff',id,{...o,name:$('st-name').value.trim(),role:$('st-role').value.trim(),nr:$('st-nr').value.trim(),email:$('st-email').value.trim().toLowerCase(),access:(edit.staff===myStaff()&&isAdmin())?'admin':$('st-access').value});toast('Personen sparades')});
+  store.put('staff',id,{...o,name:$('st-name').value.trim(),role:$('st-role').value.trim(),nr:$('st-nr').value.trim(),email:$('st-email').value.trim().toLowerCase(),access:(edit.staff===myStaff()&&isAdmin())?'admin':$('st-access').value});
+  {const c={...(S.settings.costs||{})},v=+$('st-cost').value||0;if((c[id]||0)!==v){if(v)c[id]=v;else delete c[id];store.put('settings','costs',c)}}toast('Personen sparades')});
 $('f-time').addEventListener('submit',()=>{store.patch('time',edit.time,{date:$('te-date').value,qty:+$('te-qty').value||0,projectId:$('te-proj').value,note:$('te-note').value.trim(),photos:[...ui.ePhotos]});toast('Raden ändrades')});
 $('f-co').addEventListener('submit',()=>{store.put('settings','company',{name:$('co-name').value.trim(),org:$('co-org').value.trim(),bg:$('co-bg').value.trim(),addr:$('co-addr').value.trim(),phone:$('co-phone').value.trim(),email:$('co-email').value.trim(),fskatt:$('co-fskatt').checked});toast('Företagsuppgifterna sparades')});
 
