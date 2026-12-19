@@ -150,6 +150,8 @@ table.r tfoot td{font-weight:700;border-bottom:0}
 table.r .r{text-align:right}
 .neg{color:var(--acc2)}.pos{color:var(--ok)}
 @media print{header,.noprint,.tabs{display:none!important}main{padding:0}.card{break-inside:avoid;border-color:#ccc}.kpi.hot{background:#fff;color:#000}.kpi.hot b{color:#000}}
+fieldset.pay{border:1px solid var(--line);border-radius:10px;padding:10px 14px 14px;display:grid;gap:10px;margin:0}fieldset.pay legend{font-weight:700;padding:0 6px}fieldset.pay legend small{font-weight:400;color:var(--soft)}
+#py-out b{color:var(--ink);font-size:18px}
 dialog .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 dialog .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media(max-width:560px){dialog .row3{grid-template-columns:minmax(0,1fr)}}
@@ -308,7 +310,7 @@ pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max
       <div class="card"><h2>Arbetstimmar per vecka</h2><div id="r-weeks"></div></div>
       <div class="card"><h2>Fakturerat och ofakturerat</h2><div id="r-bill"></div></div>
     </div>
-    <div class="card sec"><h2>Lönsamhet per projekt</h2><p class="muted" style="margin:4px 0 0">Intäkt är arbete, resor och material till projektets priser plus godkända ÄTA. Kostnad är timmar gånger personens kostnad per timme (sätts under Personal) plus material.</p><div class="scroll" id="r-proj-t"></div></div>
+    <div class="card sec"><h2>Lönsamhet per projekt</h2><p class="muted" style="margin:4px 0 0">Intäkt är arbete, resor och material till projektets priser plus godkända ÄTA. Kostnad är timmar gånger personens kostnad per timme (räknas fram från lönen under Personal) plus material.</p><div class="scroll" id="r-proj-t"></div></div>
     <div class="card sec"><h2>Tid per person</h2><p class="muted" style="margin:4px 0 0">Normaltid är 8 timmar per vardag i perioden, fram till idag.</p><div class="scroll" id="r-staff-t"></div></div>
     <div class="grid k2e sec">
       <div class="card"><h2>Försäljning per kund</h2><div class="scroll" id="r-cust-t"></div></div>
@@ -385,7 +387,13 @@ pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max
   <h2 id="ds-title">Person</h2>
   <label>Namn<input id="st-name" required></label>
   <div class="row2"><label>Roll<input id="st-role" placeholder="Till exempel snickare"></label><label>Anställningsnr i Fortnox<input id="st-nr"></label></div>
-  <label>Kostnad per timme (kr, inkl. sociala avgifter)<input id="st-cost" type="number" min="0" step="10" placeholder="Används i lönsamhetsrapporten, syns bara för admin"></label>
+  <fieldset class="pay"><legend>Lön och kostnad <small>(syns bara för admin)</small></legend>
+    <div class="row2"><label>Lönetyp<select id="py-type"><option value="tim">Timlön</option><option value="man">Månadslön</option></select></label><label><span id="py-wl">Timlön (kr)</span><input id="py-wage" type="number" min="0" step="1"></label></div>
+    <div class="row2"><label>Semesterersättning %<input id="py-sem" type="number" min="0" step="0.1"></label><label id="py-hm-l">Arbetstimmar per månad<input id="py-hm" type="number" min="1" step="1"></label></div>
+    <div class="row2"><label>Arbetsgivaravgift %<input id="py-ag" type="number" min="0" step="0.01"></label><label>Tjänstepension %<input id="py-pen" type="number" min="0" step="0.1"></label></div>
+    <div class="row2"><label>Försäkringar och avtal %<input id="py-ins" type="number" min="0" step="0.1"></label><label>Övrigt kr per timme<input id="py-oth" type="number" min="0" step="1" placeholder="Bil, verktyg, kläder"></label></div>
+    <div id="py-out" class="muted"></div>
+  </fieldset>
   <div class="row2"><label>E-post (för inloggning)<input id="st-email" type="email"></label><label>Behörighet<select id="st-access"><option value="anställd">Anställd</option><option value="admin">Admin</option><option value="inaktiv">Inaktiv</option></select></label></div>
   <div class="acts"><button type="button" class="btn ghost del" id="st-del">Ta bort</button><button type="button" class="btn" data-close>Avbryt</button><button class="btn p" type="submit">Spara</button></div>
 </form></dialog>
@@ -627,7 +635,7 @@ function rProjDetail(id){
       ${(p.houses||[]).length?(()=>{const H={},M={},At={};for(const t of arr('time'))if(t.projectId===id&&(A||t.staffId===myStaff())){const k=t.house||'';if(t.kind==='arbete')H[k]=(H[k]||0)+(+t.qty||0);else if(t.kind==='material')M[k]=(M[k]||0)+(+t.qty||0)}
         for(const a of atas)if(a.status==='godkänd'||a.status==='fakturerad')At[a.house||'']=(At[a.house||'']||0)+(+a.amount||0);
         const ks=[...p.houses.map(h=>h.id),...(H['']||M['']||At['']?['']:[])],mh=Math.max(1,...ks.map(k=>H[k]||0));
-        return`<div class="card"><h2>Per hus</h2>${ks.map(k=>`<div style="margin-top:12px"><div class="split" style="justify-content:space-between"><span><b>${esc(k?hName(id,k):'Inget hus angivet')}</b>${A&&(M[k]||At[k])?` <small class="muted">${M[k]?'Material '+kr(M[k]):''}${M[k]&&At[k]?' · ':''}${At[k]?'ÄTA '+kr(At[k]):''}</small>`:''}</span><span class="num">${hrs(H[k]||0)}</span></div><div class="meter"><i style="width:${(H[k]||0)/mh*100}%"></i></div></div>`).join('')}</div>`})():''}
+        return`<div class="card"><h2>Per hus</h2>${ks.map(k=>`<div style="margin-top:12px"><div class="split" style="justify-content:space-between"><span><b>${esc(k?hName(id,k):'Inget hus angivet')}</b>${A&&(M[k]||At[k])?` <small class="muted">${M[k]?'Material '+kr(M[k]):''}${M[k]&&At[k]?' · ':''}${At[k]?'ÄTA '+kr(At[k]):''}</small>`:''}</span><span class="num">${(()=>{const hb=k?+(p.houses.find(x=>x.id===k)?.budgetHours)||0:0;return hrs(H[k]||0)+(hb?' av '+hrs(hb):'')})()}</span></div>${(()=>{const hb=k?+(p.houses.find(x=>x.id===k)?.budgetHours)||0:0,h=H[k]||0;return`<div class="meter"><i class="${hb&&h>hb?'over':''}" style="width:${hb?Math.min(100,h/hb*100):h/mh*100}%"></i></div>`})()}</div>`).join('')}</div>`})():''}
       ${A?`<div class="card"><h2>Timmar per person</h2>${Object.keys(byP).length?Object.entries(byP).sort((a,b)=>b[1]-a[1]).map(([sid,h])=>`<div style="margin-top:12px"><div class="split" style="justify-content:space-between"><span>${esc(sName(sid))}</span><span class="num">${hrs(h)}</span></div><div class="meter"><i style="width:${h/mx*100}%"></i></div></div>`).join(''):emptyMsg('Inga timmar än.')}</div>`:''}
       <div class="card"><div class="split" style="justify-content:space-between"><h2>ÄTA</h2><button class="btn sm" id="pd-ata">+ Ny ÄTA</button></div><div class="list">${atas.length?atas.map(aRow).join(''):emptyMsg('Inga ÄTA på projektet.')}</div></div>
     </div>
@@ -643,6 +651,22 @@ function rAta(){
   $('a-kpi').innerHTML=[['väntar','Väntar på kund'],['godkänd','Godkänt, ej fakturerat'],['fakturerad','Fakturerat'],['nekad','Nekat']].map(([k,l],i)=>`<div class="card kpi${i===1?' hot':''}"><b>${kr(sum(k))}</b><span>${l}</span></div>`).join('');
   $('a-list').innerHTML=as.length?as.map(aRow).join(''):emptyMsg('Inga ÄTA registrerade.');
 }
+
+/* lön och kostnad per timme */
+const PAYDEF={type:'tim',wage:0,sem:12,hm:165,ag:31.42,pen:4.5,ins:0,oth:0};
+const SLP=24.26; // särskild löneskatt på pensionskostnader
+function payCalc(v){const base=v.type==='man'?(+v.wage||0)/(+v.hm||165):(+v.wage||0),sem=base*(+v.sem||0)/100,lon=base+sem,
+  ag=lon*(+v.ag||0)/100,pen=lon*(+v.pen||0)/100,slp=pen*SLP/100,ins=lon*(+v.ins||0)/100,oth=+v.oth||0;
+  return{base,sem,ag,pen,slp,ins,oth,total:lon+ag+pen+slp+ins+oth}}
+function payRead(){return{type:$('py-type').value,wage:+$('py-wage').value||0,sem:+$('py-sem').value||0,hm:+$('py-hm').value||165,ag:+$('py-ag').value||0,pen:+$('py-pen').value||0,ins:+$('py-ins').value||0,oth:+$('py-oth').value||0}}
+function payFill(id){const old=(S.settings.costs||{})[id],v={...PAYDEF,...((S.settings.pay||{})[id]||{})};
+  for(const k of['type','wage','sem','hm','ag','pen','ins','oth'])$('py-'+k).value=k==='wage'&&!v.wage?'':v[k];
+  payShow(old&&!(S.settings.pay||{})[id]?old:0)}
+function payShow(legacy){const v=payRead(),c=payCalc(v),m=v.type==='man';$('py-wl').textContent=m?'Månadslön (kr)':'Timlön (kr)';$('py-hm-l').hidden=!m;
+  $('py-out').innerHTML=v.wage?`Kostnad per arbetad timme: <b>${kr(c.total)}</b><br>Lön ${kr(c.base)} + semester ${kr(c.sem)} + arbetsgivaravgift ${kr(c.ag)} + pension ${kr(c.pen)} + löneskatt på pension ${kr(c.slp)}${c.ins?' + försäkringar '+kr(c.ins):''}${c.oth?' + övrigt '+kr(c.oth):''}. Används i lönsamhetsrapporten.`
+    :legacy?`Tidigare angiven kostnad: ${kr(legacy)} per timme. Fyll i lönen för att räkna fram den i stället.`:'Fyll i lönen så räknas kostnaden per timme fram till lönsamhetsrapporten.'}
+['py-type','py-wage','py-sem','py-hm','py-ag','py-pen','py-ins','py-oth'].forEach(i=>$(i).addEventListener('input',()=>payShow()));
+$('py-type').addEventListener('change',()=>{if($('py-type').value==='man'&&+$('py-sem').value===12)$('py-sem').value=0.8;else if($('py-type').value==='tim'&&+$('py-sem').value===0.8)$('py-sem').value=12;payShow()});
 
 /* säkerhetskopia */
 $('b-dl').addEventListener('click',async()=>{const b=$('b-dl');b.disabled=true;
@@ -936,11 +960,12 @@ function custDlg(id){const c=id?S.customers[id]:{stage:'lead'};edit.cust=id||nul
   const ps=id?arr('projects').filter(p=>p.customerId===id):[];$('c-projs').textContent=ps.length?'Projekt: '+ps.map(p=>p.name).join(', '):'';
   $('c-del').hidden=!id;open('d-cust')}
 function drawHouses(){const st=arr('staff').filter(x=>x.access!=='inaktiv').sort(byName);
-  $('pr-houses').innerHTML=ui.prH.map((h,i)=>`<div class="hrow" data-hi="${i}"><div class="split"><input data-hn value="${esc(h.name)}" placeholder="Till exempel Hus A" aria-label="Husets namn"><button type="button" class="btn sm ghost" data-hdel aria-label="Ta bort huset">Ta bort</button></div>
+  $('pr-houses').innerHTML=ui.prH.map((h,i)=>`<div class="hrow" data-hi="${i}"><div class="split"><input data-hn value="${esc(h.name)}" placeholder="Till exempel Hus A" aria-label="Husets namn"><input data-hb type="number" min="0" step="1" value="${h.budgetHours||''}" placeholder="Budget h" aria-label="Budget i timmar för huset" style="width:110px;flex:none"><button type="button" class="btn sm ghost" data-hdel aria-label="Ta bort huset">Ta bort</button></div>
     <div style="display:flex;flex-wrap:wrap;gap:0 16px">${st.map(x=>`<label class="chk"><input type="checkbox" data-hs="${esc(x.id)}"${(h.staffIds||[]).includes(x.id)?' checked':''}> ${esc(x.name)}</label>`).join('')}</div></div>`).join('')}
 $('pr-addh').addEventListener('click',()=>{ui.prH.push({id:uid(),name:'',staffIds:[]});drawHouses();$('pr-houses').lastElementChild.querySelector('input').focus()});
 $('pr-houses').addEventListener('input',e=>{const r=e.target.closest('[data-hi]');if(!r)return;const h=ui.prH[+r.dataset.hi];
   if(e.target.matches('[data-hn]'))h.name=e.target.value;
+  else if(e.target.matches('[data-hb]'))h.budgetHours=+e.target.value||0;
   else if(e.target.dataset.hs){const set=new Set(h.staffIds||[]);e.target.checked?set.add(e.target.dataset.hs):set.delete(e.target.dataset.hs);h.staffIds=[...set]}});
 $('pr-houses').addEventListener('click',e=>{if(!e.target.matches('[data-hdel]'))return;ui.prH.splice(+e.target.closest('[data-hi]').dataset.hi,1);drawHouses()});
 function projDlg(id){const p=id?S.projects[id]:{status:'pågår',rate:650,kmRate:25};edit.proj=id||null;$('dp-title').textContent=id?'Ändra projekt':'Nytt projekt';
@@ -952,19 +977,22 @@ function ataDlg(id,pid){const a=id?S.ata[id]:{status:'väntar',date:today(),proj
   $('at-status').disabled=!isAdmin();ui.aPhotos=[...(a.photos||[])];drawPhotos('at-photos',ui.aPhotos,'a');
   $('at-del').hidden=!id;open('d-ata')}
 function staffDlg(id){const s=id?S.staff[id]:{};edit.staff=id||null;$('ds-title').textContent=id?'Ändra person':'Ny person';$('st-name').value=s.name||'';$('st-role').value=s.role||'';$('st-nr').value=s.nr||'';
-  $('st-email').value=s.email||'';$('st-cost').value=(S.settings.costs||{})[id]||'';$('st-access').value=s.access||'anställd';$('st-del').hidden=!id||id===myStaff();open('d-staff')}
+  $('st-email').value=s.email||'';payFill(id);$('st-access').value=s.access||'anställd';$('st-del').hidden=!id||id===myStaff();open('d-staff')}
 function timeDlg(id){const t=S.time[id];edit.time=id;$('te-date').value=t.date;$('te-qty').value=t.qty;$('te-proj').value=t.projectId;houseSel('te-proj','te-house',t.house||'',t.staffId);$('te-note').value=t.note||'';ui.ePhotos=[...(t.photos||[])];drawPhotos('te-photos',ui.ePhotos,'e');open('d-time')}
 function coDlg(){const c=company();$('co-name').value=c.name||'';$('co-org').value=c.org||'';$('co-bg').value=c.bg||'';$('co-addr').value=c.addr||'';$('co-phone').value=c.phone||'';$('co-email').value=c.email||'';$('co-fskatt').checked=!!c.fskatt;open('d-co')}
 
 $('f-cust').addEventListener('submit',()=>{const id=edit.cust||uid(),o=S.customers[id]||{created:new Date().toISOString()};
   store.put('customers',id,{...o,name:$('c-name').value.trim(),contact:$('c-contact').value.trim(),phone:$('c-phone').value.trim(),email:$('c-email').value.trim(),stage:$('c-stage').value,addr:$('c-addr').value.trim(),pnr:$('c-pnr').value.trim(),fnr:$('c-fnr').value.trim(),value:+$('c-value').value||0,follow:$('c-follow').value,note:$('c-noteF').value});toast('Kunden sparades')});
 $('f-proj').addEventListener('submit',()=>{const id=edit.proj||uid(),o=S.projects[id]||{created:new Date().toISOString()};
-  store.put('projects',id,{...o,name:$('pr-name').value.trim(),customerId:$('pr-cust').value,address:$('pr-addr').value.trim(),staffIds:[...document.querySelectorAll('#pr-staff input:checked')].map(i=>i.value),houses:ui.prH.filter(h=>h.name.trim()).map(h=>({id:h.id,name:h.name.trim(),staffIds:h.staffIds||[]})),budgetHours:+$('pr-budget').value||0,rate:+$('pr-rate').value||0,kmRate:+$('pr-km').value||0,status:$('pr-status').value});toast('Projektet sparades')});
+  store.put('projects',id,{...o,name:$('pr-name').value.trim(),customerId:$('pr-cust').value,address:$('pr-addr').value.trim(),staffIds:[...document.querySelectorAll('#pr-staff input:checked')].map(i=>i.value),houses:ui.prH.filter(h=>h.name.trim()).map(h=>({id:h.id,name:h.name.trim(),staffIds:h.staffIds||[],budgetHours:+h.budgetHours||0})),budgetHours:+$('pr-budget').value||0,rate:+$('pr-rate').value||0,kmRate:+$('pr-km').value||0,status:$('pr-status').value});toast('Projektet sparades')});
 $('f-ata').addEventListener('submit',()=>{const id=edit.ata||uid(),o=S.ata[id]||{created:new Date().toISOString(),by:myStaff()||''};
   store.put('ata',id,{...o,projectId:$('at-proj').value,house:$('at-house').value,title:$('at-title').value.trim(),amount:+$('at-amount').value||0,date:$('at-date').value,status:isAdmin()?$('at-status').value:(o.status||'väntar'),photos:[...ui.aPhotos]});toast('ÄTA sparades')});
 $('f-staff').addEventListener('submit',()=>{const id=edit.staff||uid(),o=S.staff[id]||{created:new Date().toISOString()};
   store.put('staff',id,{...o,name:$('st-name').value.trim(),role:$('st-role').value.trim(),nr:$('st-nr').value.trim(),email:$('st-email').value.trim().toLowerCase(),access:(edit.staff===myStaff()&&isAdmin())?'admin':$('st-access').value});
-  {const c={...(S.settings.costs||{})},v=+$('st-cost').value||0;if((c[id]||0)!==v){if(v)c[id]=v;else delete c[id];store.put('settings','costs',c)}}toast('Personen sparades')});
+  {const pay={...(S.settings.pay||{})},c={...(S.settings.costs||{})},v=payRead(),cost=Math.round(payCalc(v).total*100)/100;
+   if(v.wage){pay[id]=v;c[id]=cost}else{delete pay[id];if(S.settings.pay?.[id])delete c[id]}
+   if(JSON.stringify(pay)!==JSON.stringify(S.settings.pay||{}))store.put('settings','pay',pay);
+   if(JSON.stringify(c)!==JSON.stringify(S.settings.costs||{}))store.put('settings','costs',c)}toast('Personen sparades')});
 $('f-time').addEventListener('submit',()=>{store.patch('time',edit.time,{date:$('te-date').value,qty:+$('te-qty').value||0,projectId:$('te-proj').value,house:$('te-house').value,note:$('te-note').value.trim(),photos:[...ui.ePhotos]});toast('Raden ändrades')});
 $('f-co').addEventListener('submit',()=>{store.put('settings','company',{name:$('co-name').value.trim(),org:$('co-org').value.trim(),bg:$('co-bg').value.trim(),addr:$('co-addr').value.trim(),phone:$('co-phone').value.trim(),email:$('co-email').value.trim(),fskatt:$('co-fskatt').checked});toast('Företagsuppgifterna sparades')});
 
