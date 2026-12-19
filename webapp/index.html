@@ -155,6 +155,7 @@ dialog .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px
 @media(max-width:560px){dialog .row3{grid-template-columns:minmax(0,1fr)}}
 dialog .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 dialog .acts .del{margin-right:auto;color:var(--acc2)}
+.hrow{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.hrow .split{flex-wrap:nowrap}.hrow .chk{min-height:32px;font-size:14px}.hrow .btn{white-space:nowrap}
 .chk{display:flex!important;align-items:center;gap:10px;color:var(--ink)!important;min-height:44px;align-self:end}
 
 .note{background:var(--accbg);color:var(--acc2);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:15px;display:none}
@@ -359,7 +360,9 @@ pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max
   <label>Kund<select id="pr-cust"></select></label>
   <label>Adress<input id="pr-addr"></label>
   <div><span class="lbl">Vilka får jobba här?</span><div id="pr-staff" style="display:flex;flex-wrap:wrap;gap:0 18px"></div><small class="muted">Kryssa inga för att alla ska kunna rapportera på projektet.</small></div>
-  <label>Hus (ett per rad, valfritt)<textarea id="pr-houses" placeholder="Hus A&#10;Hus B&#10;Garage" style="min-height:70px"></textarea></label>
+  <div><span class="lbl">Hus (valfritt)</span><div id="pr-houses" style="display:grid;gap:8px;margin-top:5px"></div>
+    <button type="button" class="btn sm" id="pr-addh" style="margin-top:8px">+ Lägg till hus</button>
+    <small class="muted" style="display:block">Har projektet hus måste anställda välja hus när de rapporterar. Kryssa i vilka som får jobba i varje hus, eller inga för alla.</small></div>
   <div class="row2"><label>Budget, timmar<input id="pr-budget" type="number" min="0" step="1"></label><label>Timpris (kr)<input id="pr-rate" type="number" min="0" step="10"></label></div>
   <div class="row2"><label>Milersättning (kr/km)<input id="pr-km" type="number" min="0" step="0.5"></label><label>Status<select id="pr-status"><option value="pågår">Pågår</option><option value="klart">Klart</option></select></label></div>
   <div class="acts"><button type="button" class="btn ghost del" id="pr-del">Ta bort</button><button type="button" class="btn" data-close>Avbryt</button><button class="btn p" type="submit">Spara</button></div>
@@ -487,8 +490,11 @@ function projStats(pid){
 const canWork=(p,sid)=>!(p.staffIds||[]).length||(p.staffIds||[]).includes(sid);
 const houses=pid=>S.projects[pid]?.houses||[];
 const hName=(pid,hid)=>houses(pid).find(h=>h.id===hid)?.name||'';
-function houseSel(projSel,sel,cur){const hs=houses($(projSel).value),el=$(sel),v=cur??el.value;$(sel+'-l').hidden=!hs.length;
-  el.innerHTML='<option value="">Inget hus</option>'+hs.map(h=>`<option value="${esc(h.id)}">${esc(h.name)}</option>`).join('');el.value=hs.some(h=>h.id===v)?v:''}
+const canHouse=(h,sid)=>!(h.staffIds||[]).length||(h.staffIds||[]).includes(sid);
+const canProj=(p,sid)=>canWork(p,sid)&&(!(p.houses||[]).length||p.houses.some(h=>canHouse(h,sid)));
+function houseSel(projSel,sel,cur,sid){const all=houses($(projSel).value),el=$(sel),v=cur??el.value,A=isAdmin();sid=sid??(A?'':myStaff());
+  const hs=sid?all.filter(h=>canHouse(h,sid)||h.id===cur):all;$(sel+'-l').hidden=!all.length;el.required=!A&&!!all.length;
+  el.innerHTML=(A||!all.length?'<option value="">Inget hus</option>':'')+hs.map(h=>`<option value="${esc(h.id)}">${esc(h.name)}</option>`).join('');el.value=hs.some(h=>h.id===v)?v:(el.options[0]?.value||'')}
 const unit=k=>k==='arbete'?'h':k==='resa'?'km':'kr';
 const fmtQty=(k,q)=>k==='arbete'?hrs(q):k==='resa'?(+q||0).toLocaleString('sv-SE')+' km':kr(q);
 
@@ -501,14 +507,14 @@ const byName=(a,b)=>String(a.name).localeCompare(String(b.name),'sv');
 function fillSelects(){
   const staff=arr('staff').sort(byName).map(s=>({id:s.id,label:s.name}));
   const wsid=isAdmin()?($('t-staff').value||myStaff()):myStaff();
-  const projs=arr('projects').filter(p=>p.status!=='klart'&&canWork(p,wsid)).sort(byName).map(p=>({id:p.id,label:p.name+(isAdmin()&&cName(p.customerId)?' · '+cName(p.customerId):'')}));
+  const projs=arr('projects').filter(p=>p.status!=='klart'&&canProj(p,wsid)).sort(byName).map(p=>({id:p.id,label:p.name+(isAdmin()&&cName(p.customerId)?' · '+cName(p.customerId):'')}));
   const allP=arr('projects').sort(byName).map(p=>({id:p.id,label:p.name}));
   const custs=arr('customers').sort(byName).map(c=>({id:c.id,label:c.name}));
   opts('t-staff',staff,$('t-staff').value||myStaff());
   opts('t-proj',projs);
   opts('w-staff',staff,null,'Alla');
   opts('at-proj',isAdmin()?allP:projs);opts('te-proj',allP);
-  houseSel('t-proj','t-house');
+  houseSel('t-proj','t-house',null,wsid);
   opts('pr-cust',custs,null,'Ingen kund');
   opts('q-cust',custs,null,'Välj kund');
   opts('r-proj',allP,null,'Alla projekt');opts('r-staff',staff,null,'Alla personer');
@@ -587,7 +593,7 @@ function rProj(){
   const A=isAdmin();
   $('p-sub').textContent=A?'Budget mot utfall för varje jobb.':'Pågående jobb och adresser.';
   const f=$('p-filter').value;
-  const ps=arr('projects').filter(p=>(!f||p.status===f)&&(A||canWork(p,myStaff()))).sort(byName);
+  const ps=arr('projects').filter(p=>(!f||p.status===f)&&(A||canProj(p,myStaff()))).sort(byName);
   $('p-list').innerHTML=ps.length?ps.map(p=>{const s=projStats(p.id),b=+p.budgetHours||0,pc=b?Math.min(100,s.h/b*100):0;return`<div class="item"><div class="main"><b>${esc(p.name)}</b><small>${A?esc(cName(p.customerId)||'Ingen kund')+(p.address?' · ':''):''}${esc(p.address||'')}</small>${A?`<div class="meter" style="max-width:360px"><i class="${b&&s.h>b?'over':''}" style="width:${pc}%"></i></div>`:''}</div>${A?`<span class="num">${hrs(s.h)} av ${b?hrs(b):'–'}</span>`:''}${A&&s.total?`<span class="tag a">${kr(s.total)} att fakturera</span>`:''}<button class="btn sm" data-open="${esc(p.id)}">Öppna</button></div>`}).join(''):emptyMsg(A?'Inga projekt här. Skapa ett med knappen ovan eller från en offert.':'Inga projekt här.');
 }
 function rProjDetail(id){
@@ -904,8 +910,16 @@ function custDlg(id){const c=id?S.customers[id]:{stage:'lead'};edit.cust=id||nul
   $('c-name').value=c.name||'';$('c-contact').value=c.contact||'';$('c-phone').value=c.phone||'';$('c-email').value=c.email||'';$('c-stage').value=c.stage||'lead';$('c-addr').value=c.addr||'';$('c-pnr').value=c.pnr||'';$('c-fnr').value=c.fnr||'';$('c-value').value=c.value||'';$('c-follow').value=c.follow||'';$('c-noteF').value=c.note||'';
   const ps=id?arr('projects').filter(p=>p.customerId===id):[];$('c-projs').textContent=ps.length?'Projekt: '+ps.map(p=>p.name).join(', '):'';
   $('c-del').hidden=!id;open('d-cust')}
+function drawHouses(){const st=arr('staff').filter(x=>x.access!=='inaktiv').sort(byName);
+  $('pr-houses').innerHTML=ui.prH.map((h,i)=>`<div class="hrow" data-hi="${i}"><div class="split"><input data-hn value="${esc(h.name)}" placeholder="Till exempel Hus A" aria-label="Husets namn"><button type="button" class="btn sm ghost" data-hdel aria-label="Ta bort huset">Ta bort</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:0 16px">${st.map(x=>`<label class="chk"><input type="checkbox" data-hs="${esc(x.id)}"${(h.staffIds||[]).includes(x.id)?' checked':''}> ${esc(x.name)}</label>`).join('')}</div></div>`).join('')}
+$('pr-addh').addEventListener('click',()=>{ui.prH.push({id:uid(),name:'',staffIds:[]});drawHouses();$('pr-houses').lastElementChild.querySelector('input').focus()});
+$('pr-houses').addEventListener('input',e=>{const r=e.target.closest('[data-hi]');if(!r)return;const h=ui.prH[+r.dataset.hi];
+  if(e.target.matches('[data-hn]'))h.name=e.target.value;
+  else if(e.target.dataset.hs){const set=new Set(h.staffIds||[]);e.target.checked?set.add(e.target.dataset.hs):set.delete(e.target.dataset.hs);h.staffIds=[...set]}});
+$('pr-houses').addEventListener('click',e=>{if(!e.target.matches('[data-hdel]'))return;ui.prH.splice(+e.target.closest('[data-hi]').dataset.hi,1);drawHouses()});
 function projDlg(id){const p=id?S.projects[id]:{status:'pågår',rate:650,kmRate:25};edit.proj=id||null;$('dp-title').textContent=id?'Ändra projekt':'Nytt projekt';
-  $('pr-name').value=p.name||'';$('pr-cust').value=p.customerId||'';$('pr-addr').value=p.address||'';$('pr-budget').value=p.budgetHours||'';$('pr-rate').value=p.rate??'';$('pr-km').value=p.kmRate??'';$('pr-status').value=p.status||'pågår';$('pr-houses').value=(p.houses||[]).map(h=>h.name).join('\n');
+  $('pr-name').value=p.name||'';$('pr-cust').value=p.customerId||'';$('pr-addr').value=p.address||'';$('pr-budget').value=p.budgetHours||'';$('pr-rate').value=p.rate??'';$('pr-km').value=p.kmRate??'';$('pr-status').value=p.status||'pågår';ui.prH=JSON.parse(JSON.stringify(p.houses||[]));drawHouses();
   $('pr-staff').innerHTML=arr('staff').filter(x=>x.access!=='inaktiv').sort(byName).map(x=>`<label class="chk"><input type="checkbox" value="${esc(x.id)}"${(p.staffIds||[]).includes(x.id)?' checked':''}> ${esc(x.name)}</label>`).join('')||'<span class="muted">Lägg till personal först.</span>';
   $('pr-del').hidden=!id;open('d-proj')}
 function ataDlg(id,pid){const a=id?S.ata[id]:{status:'väntar',date:today(),projectId:pid};edit.ata=id||null;$('da-title').textContent=id?'Ändra ÄTA':'Ny ÄTA';
@@ -914,13 +928,13 @@ function ataDlg(id,pid){const a=id?S.ata[id]:{status:'väntar',date:today(),proj
   $('at-del').hidden=!id;open('d-ata')}
 function staffDlg(id){const s=id?S.staff[id]:{};edit.staff=id||null;$('ds-title').textContent=id?'Ändra person':'Ny person';$('st-name').value=s.name||'';$('st-role').value=s.role||'';$('st-nr').value=s.nr||'';
   $('st-email').value=s.email||'';$('st-cost').value=(S.settings.costs||{})[id]||'';$('st-access').value=s.access||'anställd';$('st-del').hidden=!id||id===myStaff();open('d-staff')}
-function timeDlg(id){const t=S.time[id];edit.time=id;$('te-date').value=t.date;$('te-qty').value=t.qty;$('te-proj').value=t.projectId;houseSel('te-proj','te-house',t.house||'');$('te-note').value=t.note||'';ui.ePhotos=[...(t.photos||[])];drawPhotos('te-photos',ui.ePhotos,'e');open('d-time')}
+function timeDlg(id){const t=S.time[id];edit.time=id;$('te-date').value=t.date;$('te-qty').value=t.qty;$('te-proj').value=t.projectId;houseSel('te-proj','te-house',t.house||'',t.staffId);$('te-note').value=t.note||'';ui.ePhotos=[...(t.photos||[])];drawPhotos('te-photos',ui.ePhotos,'e');open('d-time')}
 function coDlg(){const c=company();$('co-name').value=c.name||'';$('co-org').value=c.org||'';$('co-bg').value=c.bg||'';$('co-addr').value=c.addr||'';$('co-phone').value=c.phone||'';$('co-email').value=c.email||'';$('co-fskatt').checked=!!c.fskatt;open('d-co')}
 
 $('f-cust').addEventListener('submit',()=>{const id=edit.cust||uid(),o=S.customers[id]||{created:new Date().toISOString()};
   store.put('customers',id,{...o,name:$('c-name').value.trim(),contact:$('c-contact').value.trim(),phone:$('c-phone').value.trim(),email:$('c-email').value.trim(),stage:$('c-stage').value,addr:$('c-addr').value.trim(),pnr:$('c-pnr').value.trim(),fnr:$('c-fnr').value.trim(),value:+$('c-value').value||0,follow:$('c-follow').value,note:$('c-noteF').value});toast('Kunden sparades')});
 $('f-proj').addEventListener('submit',()=>{const id=edit.proj||uid(),o=S.projects[id]||{created:new Date().toISOString()};
-  store.put('projects',id,{...o,name:$('pr-name').value.trim(),customerId:$('pr-cust').value,address:$('pr-addr').value.trim(),staffIds:[...document.querySelectorAll('#pr-staff input:checked')].map(i=>i.value),houses:(()=>{const old=o.houses||[];return[...new Set($('pr-houses').value.split('\n').map(x=>x.trim()).filter(Boolean))].map(n=>old.find(h=>h.name===n)||{id:uid(),name:n})})(),budgetHours:+$('pr-budget').value||0,rate:+$('pr-rate').value||0,kmRate:+$('pr-km').value||0,status:$('pr-status').value});toast('Projektet sparades')});
+  store.put('projects',id,{...o,name:$('pr-name').value.trim(),customerId:$('pr-cust').value,address:$('pr-addr').value.trim(),staffIds:[...document.querySelectorAll('#pr-staff input:checked')].map(i=>i.value),houses:ui.prH.filter(h=>h.name.trim()).map(h=>({id:h.id,name:h.name.trim(),staffIds:h.staffIds||[]})),budgetHours:+$('pr-budget').value||0,rate:+$('pr-rate').value||0,kmRate:+$('pr-km').value||0,status:$('pr-status').value});toast('Projektet sparades')});
 $('f-ata').addEventListener('submit',()=>{const id=edit.ata||uid(),o=S.ata[id]||{created:new Date().toISOString(),by:myStaff()||''};
   store.put('ata',id,{...o,projectId:$('at-proj').value,house:$('at-house').value,title:$('at-title').value.trim(),amount:+$('at-amount').value||0,date:$('at-date').value,status:isAdmin()?$('at-status').value:(o.status||'väntar'),photos:[...ui.aPhotos]});toast('ÄTA sparades')});
 $('f-staff').addEventListener('submit',()=>{const id=edit.staff||uid(),o=S.staff[id]||{created:new Date().toISOString()};
@@ -948,7 +962,7 @@ $('tform').addEventListener('submit',e=>{e.preventDefault();
   store.put('time',uid(),{date:$('t-date').value,projectId:$('t-proj').value,house:$('t-house').value,staffId:sid,kind,qty:+$('t-qty').value||0,note:$('t-note').value.trim(),photos:[...ui.tPhotos],paidBy:kind==='material'&&$('t-own').checked?'egen':'',billed:false,created:new Date().toISOString()});
   $('t-qty').value='';$('t-note').value='';$('t-own').checked=false;ui.tPhotos=[];ui.week=monday(parse($('t-date').value));render();toast('Raden sparades')});
 document.querySelectorAll('[name=t-kind]').forEach(r=>r.addEventListener('change',rTid));
-$('t-proj').addEventListener('change',()=>houseSel('t-proj','t-house'));$('t-staff').addEventListener('change',render);$('te-proj').addEventListener('change',()=>houseSel('te-proj','te-house'));$('at-proj').addEventListener('change',()=>houseSel('at-proj','at-house'));
+$('t-proj').addEventListener('change',()=>houseSel('t-proj','t-house',null,isAdmin()?($('t-staff').value||myStaff()):myStaff()));$('t-staff').addEventListener('change',render);$('te-proj').addEventListener('change',()=>houseSel('te-proj','te-house',null,S.time[edit.time]?.staffId));$('at-proj').addEventListener('change',()=>houseSel('at-proj','at-house'));
 $('w-prev').addEventListener('click',()=>{ui.week=addDays(ui.week,-7);rTid()});
 $('w-next').addEventListener('click',()=>{ui.week=addDays(ui.week,7);rTid()});
 $('w-now').addEventListener('click',()=>{ui.week=monday(new Date());rTid()});

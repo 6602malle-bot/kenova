@@ -38,6 +38,24 @@ language sql stable security definer set search_path = public as $$
   select not exists (select 1 from public.docs where col = 'staff' and data ->> 'access' = 'admin')
 $$;
 
+-- Får den inloggade jobba på projektet (och huset)? Tom lista betyder alla.
+-- Har projektet hus måste raden höra till ett hus som personen får jobba i.
+create or replace function public.kn_can_work(pid text, hid text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.docs p
+    where p.col = 'projects' and p.id = pid
+      and (jsonb_array_length(coalesce(p.data -> 'staffIds', '[]'::jsonb)) = 0
+           or p.data -> 'staffIds' ? public.kn_staff_id())
+      and (jsonb_array_length(coalesce(p.data -> 'houses', '[]'::jsonb)) = 0
+           or exists (
+             select 1 from jsonb_array_elements(p.data -> 'houses') h
+             where h ->> 'id' = hid
+               and (jsonb_array_length(coalesce(h -> 'staffIds', '[]'::jsonb)) = 0
+                    or h -> 'staffIds' ? public.kn_staff_id())))
+  )
+$$;
+
 -- 3. Regler. Admin får allt. Anställda ser projekt, personal och ÄTA,
 --    bara sina egna tidrader, och får bara ändra egna ofakturerade rader
 --    och egna ÄTA som väntar på kund. Kunder, offerter och inställningar är dolda för dem.
@@ -54,8 +72,10 @@ drop policy if exists kn_insert on public.docs;
 create policy kn_insert on public.docs for insert to authenticated with check (
   public.kn_is_admin()
   or (col = 'time' and data ->> 'staffId' = public.kn_staff_id()
-      and coalesce((data ->> 'billed')::boolean, false) = false)
-  or (col = 'ata' and data ->> 'by' = public.kn_staff_id() and data ->> 'status' = 'väntar')
+      and coalesce((data ->> 'billed')::boolean, false) = false
+      and public.kn_can_work(data ->> 'projectId', data ->> 'house'))
+  or (col = 'ata' and data ->> 'by' = public.kn_staff_id() and data ->> 'status' = 'väntar'
+      and public.kn_can_work(data ->> 'projectId', data ->> 'house'))
   or (col = 'staff' and public.kn_no_admin_yet() and data ->> 'access' = 'admin'
       and lower(data ->> 'email') = public.kn_email())
 );
@@ -69,8 +89,10 @@ create policy kn_update on public.docs for update to authenticated using (
 ) with check (
   public.kn_is_admin()
   or (col = 'time' and data ->> 'staffId' = public.kn_staff_id()
-      and coalesce((data ->> 'billed')::boolean, false) = false)
-  or (col = 'ata' and data ->> 'by' = public.kn_staff_id() and data ->> 'status' = 'väntar')
+      and coalesce((data ->> 'billed')::boolean, false) = false
+      and public.kn_can_work(data ->> 'projectId', data ->> 'house'))
+  or (col = 'ata' and data ->> 'by' = public.kn_staff_id() and data ->> 'status' = 'väntar'
+      and public.kn_can_work(data ->> 'projectId', data ->> 'house'))
 );
 
 drop policy if exists kn_delete on public.docs;
