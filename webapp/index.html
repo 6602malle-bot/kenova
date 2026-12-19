@@ -866,7 +866,7 @@ addEventListener('hashchange',()=>{if(view()!=='projekt')ui.proj=null;render()})
 /* login */
 $('f-login').addEventListener('submit',async e=>{e.preventDefault();const em=$('li-email').value.trim().toLowerCase();if(!sb)return;$('li-send').disabled=true;
   const{error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});$('li-send').disabled=false;
-  if(error){toast(/rate/i.test(error.message)?'För många försök, vänta en stund':'Kunde inte skicka koden');return}
+  if(error){toast(/rate/i.test(error.message)?'För många försök, vänta en stund':'Kunde inte skicka koden: '+error.message);console.error(error);return}
   ui.email=em;$('f-login').hidden=true;$('f-code').hidden=false;$('li-sent').textContent='Vi har skickat en kod till '+em+'. Skriv in den här, eller klicka på länken i mejlet.';$('li-code').focus()});
 $('f-code').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.auth.verifyOtp({email:ui.email,token:$('li-code').value.trim(),type:'email'});if(error)toast('Fel kod, eller så har den gått ut')});
 $('li-back').addEventListener('click',()=>{$('f-code').hidden=true;$('f-login').hidden=false});
