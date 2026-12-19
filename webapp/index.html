@@ -872,7 +872,11 @@ $('f-code').addEventListener('submit',async e=>{e.preventDefault();const{error}=
 $('li-back').addEventListener('click',()=>{$('f-code').hidden=true;$('f-login').hidden=false});
 $('logout').addEventListener('click',async()=>{if(sb)await sb.auth.signOut();location.hash='';location.reload()});
 $('f-setup').addEventListener('submit',async e=>{e.preventDefault();const id=uid();
-  await store.put('staff',id,{name:$('su-name').value.trim(),email:ui.email.toLowerCase(),access:'admin',role:'Ägare',created:new Date().toISOString()});
+  const row={name:$('su-name').value.trim(),email:ui.email.toLowerCase(),access:'admin',role:'Ägare',created:new Date().toISOString()};
+  // Vanlig insert (inte upsert): upsert kräver att raden redan syns via läsregeln, vilket den första admin inte gör än.
+  const{error}=await sb.from('docs').insert({col:'staff',id,data:row,updated_at:new Date().toISOString()});
+  if(error){console.error(error);toast('Kunde inte skapa admin: '+error.message);return}
+  S.staff[id]=row;
   const co=$('su-co').value.trim();if(co)await store.put('settings','company',{name:co});ui.noAdmin=false;location.hash='personal';render()});
 
 /* data */
