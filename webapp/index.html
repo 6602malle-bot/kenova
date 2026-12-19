@@ -338,6 +338,8 @@ pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max
         <div style="grid-column:1/-1"><button class="btn" type="submit">Spara inställningar</button></div>
       </form></div>
     <div class="card sec" id="x-fallback" hidden><div class="split" style="justify-content:space-between"><h2 id="x-fb-t">Fil</h2><button class="btn sm" id="x-copy">Kopiera</button></div><p class="muted">Nedladdning går inte i den här vyn. Kopiera texten och spara den som fil.</p><pre class="csv" id="x-fb"></pre></div>
+    <div class="card sec"><h2>Säkerhetskopia</h2><p class="muted" style="margin:6px 0 12px">Ladda ner all data (kunder, projekt, personal, tid, ÄTA, offerter och inställningar) till en fil. Spara den på datorn eller i molnet, gärna en gång i veckan. Foton ingår inte. Vid återställning läggs filens innehåll tillbaka. Det som har tillkommit efter kopian ligger kvar.</p>
+      <div class="split"><button class="btn p" id="b-dl">Ladda ner säkerhetskopia</button><label class="btn" style="display:inline-flex;color:var(--ink);font-size:16px">Återställ från fil<input type="file" id="b-up" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label><span class="muted" id="b-last"></span></div></div>
   </section>
 </main>
 
@@ -386,6 +388,12 @@ pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max
   <label>Kostnad per timme (kr, inkl. sociala avgifter)<input id="st-cost" type="number" min="0" step="10" placeholder="Används i lönsamhetsrapporten, syns bara för admin"></label>
   <div class="row2"><label>E-post (för inloggning)<input id="st-email" type="email"></label><label>Behörighet<select id="st-access"><option value="anställd">Anställd</option><option value="admin">Admin</option><option value="inaktiv">Inaktiv</option></select></label></div>
   <div class="acts"><button type="button" class="btn ghost del" id="st-del">Ta bort</button><button type="button" class="btn" data-close>Avbryt</button><button class="btn p" type="submit">Spara</button></div>
+</form></dialog>
+
+<dialog id="d-restore"><form method="dialog">
+  <h2>Återställ säkerhetskopia?</h2>
+  <p id="rs-text" style="margin:0"></p>
+  <div class="acts"><button class="btn" value="no">Avbryt</button><button class="btn p" value="yes">Återställ</button></div>
 </form></dialog>
 
 <dialog id="d-time"><form method="dialog" id="f-time">
@@ -636,6 +644,23 @@ function rAta(){
   $('a-list').innerHTML=as.length?as.map(aRow).join(''):emptyMsg('Inga ÄTA registrerade.');
 }
 
+/* säkerhetskopia */
+$('b-dl').addEventListener('click',async()=>{const b=$('b-dl');b.disabled=true;
+  try{if(sb)await loadAll();const n=COLS.reduce((x,c)=>x+Object.keys(S[c]).length,0),d=new Date();
+    await saveFile(`Kenova_sakerhetskopia_${ymd(d)}_${pad(d.getHours())}${pad(d.getMinutes())}.json`,JSON.stringify({app:'Kenova',version:1,created:d.toISOString(),data:S},null,1));
+    localStorage.setItem('kn-backup',d.toISOString());rExport();toast(n+' poster sparades i filen')}
+  catch(e){console.error(e);toast('Kunde inte hämta all data. Försök igen.')}b.disabled=false});
+$('b-up').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  let j;try{j=JSON.parse(await f.text())}catch(_){toast('Filen kunde inte läsas. Välj en säkerhetskopia från Kenova.');return}
+  if(j?.app!=='Kenova'||!j.data){toast('Filen är inte en säkerhetskopia från Kenova.');return}
+  const rows=[];for(const c of COLS)for(const[id,data]of Object.entries(j.data[c]||{}))rows.push({col:c,id,data,updated_at:new Date().toISOString()});
+  const d=$('d-restore');$('rs-text').textContent=`Filen är från ${j.created?new Date(j.created).toLocaleString('sv-SE',{dateStyle:'medium',timeStyle:'short'}):'okänt datum'} och innehåller ${rows.length} poster. Poster med samma id skrivs över med filens version. Det som lagts till efter kopian ligger kvar.`;
+  d.returnValue='';d.showModal();await new Promise(r=>d.addEventListener('close',r,{once:true}));if(d.returnValue!=='yes')return;
+  try{if(sb){for(let i=0;i<rows.length;i+=500){const{error}=await sb.from('docs').upsert(rows.slice(i,i+500));if(error)throw error}await loadAll()}
+    else for(const r of rows)S[r.col][r.id]=r.data;
+    render();toast(rows.length+' poster återställdes')}
+  catch(err){console.error(err);toast('Återställningen misslyckades: '+(err.message||err))}});
+
 /* rapporter */
 function rRange(){
   const v=$('r-per').value,d=new Date(),y=d.getFullYear(),m=d.getMonth();let f,t;
@@ -831,7 +856,7 @@ function invItems(){
   }
   return out;
 }
-function rExport(){
+function rExport(){{const l=localStorage.getItem('kn-backup');$('b-last').textContent=l?'Senaste kopian från den här datorn: '+new Date(l).toLocaleString('sv-SE',{dateStyle:'medium',timeStyle:'short'}):'Ingen säkerhetskopia tagen från den här datorn ännu.'}
   const c=fx();for(const[k,id]of[['arb','fx-arb'],['mil','fx-mil'],['utl','fx-utl'],['art','fx-art']])if(document.activeElement!==$(id))$(id).value=c[k]||'';
   {const[f,t]=xRange();const miss=[...new Set(arr('time').filter(r=>r.date>=f&&r.date<=t&&!S.staff[r.staffId]?.nr).map(r=>sName(r.staffId)))];
    $('x-warn').innerHTML=miss.length?`<p class="tag a" style="white-space:normal;margin:0 0 8px">Saknar anställningsnr och kommer inte med i PAXml-filen: ${miss.map(esc).join(', ')}</p>`:'';}
@@ -881,7 +906,7 @@ $('x-mark').addEventListener('click',async e=>{const b=e.currentTarget;if(!b.dat
 $('x-invlist').addEventListener('change',e=>{const id=e.target.dataset.xsel;if(!id)return;e.target.checked?ui.xSel.add(id):ui.xSel.delete(id);$('x-mark').disabled=!ui.xSel.size});
 ['x-from','x-to'].forEach(i=>$(i).addEventListener('change',rExport));
 async function saveFile(name,data){
-  try{const type=/\.xml$/.test(name)?'application/xml':/\.html$/.test(name)?'text/html':'text/csv';const u=URL.createObjectURL(new Blob([data],{type:type+';charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}catch(e){}
+  try{const type=/\.xml$/.test(name)?'application/xml':/\.html$/.test(name)?'text/html':/\.json$/.test(name)?'application/json':'text/csv';const u=URL.createObjectURL(new Blob([data],{type:type+';charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}catch(e){}
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   if(view()!=='export')location.hash='export';
   setTimeout(()=>{$('x-fallback').hidden=false;$('x-fb-t').textContent=name;$('x-fb').textContent=data.replace(/^\ufeff/,'');$('x-fallback').scrollIntoView({block:'start'})},60);
