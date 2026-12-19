@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kennova app</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1e21">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f0ec,#141618);
+--card:light-dark(#ffffff,#1d2023);
+--ink:light-dark(#1b1e21,#eef0f1);
+--soft:light-dark(#5d636a,#a3aab0);
+--line:light-dark(#e2dfda,#2e3236);
+--chip:light-dark(#eceae6,#272a2e);
+--dark:#1b1e21;--acc:#ff5a1f;--acc2:light-dark(#c8400c,#ff8a5c);--accbg:light-dark(#fff0e9,#3a2219);
+--ok:light-dark(#1f7a4d,#5fc994);--okbg:light-dark(#e6f4ec,#173226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,3.4vw,36px)}h2{font-size:20px}h3{font-size:17px}
+button,input,select,textarea{font:inherit;color:inherit}
+.scroll{overflow-x:auto}
+
+header{background:var(--dark);color:#f4f2ee;position:sticky;top:0;z-index:5}
+.bar{display:flex;align-items:center;gap:18px;max-width:1240px;margin:0 auto;padding:10px max(3vw,16px) 0}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:20px;padding-bottom:10px}
+.who{margin-left:auto;padding-bottom:10px;font-size:14px;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.who .rl{background:#2f3337;border-radius:5px;padding:3px 8px;font-weight:600;font-size:13px}
+.who select{background:#2a2e32;border:1px solid #3a3f44;border-radius:6px;padding:6px 8px;color:#fff;min-height:36px;font-size:14px;max-width:160px}
+.who label{display:inline}
+@media(max-width:480px){.who label{display:none!important}}
+.tabs{display:flex;gap:2px;max-width:1240px;margin:0 auto;padding:0 max(3vw,16px);overflow-x:auto}
+.tabs a{flex:none;color:#c9ccd0;text-decoration:none;padding:12px 14px;font-weight:600;border-bottom:3px solid transparent;min-height:44px}
+.tabs a:hover{color:#fff}
+.tabs a[aria-current=page]{color:#fff;border-color:var(--acc)}
+
+main{max-width:1240px;margin:0 auto;padding:24px max(3vw,16px) 60px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.head p{margin:4px 0 0;color:var(--soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;text-decoration:none}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.p:hover{background:#e84a10}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--soft)}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid{display:grid;gap:16px}
+.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.k2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.k2e{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:900px){.k4{grid-template-columns:repeat(2,minmax(0,1fr))}.k2,.k2e{grid-template-columns:minmax(0,1fr)}}
+.kpi b{display:block;font-size:clamp(24px,3vw,34px);line-height:1.1;font-weight:800}
+.kpi span{color:var(--soft);font-size:14px}
+.kpi.hot{background:var(--dark);color:#fff;border-color:var(--dark)}
+.kpi.hot b{color:var(--acc)}.kpi.hot span{color:#c9ccd0}
+.sec{margin-top:24px}
+.muted{color:var(--soft);font-size:14px}
+
+.list{display:grid;gap:0}
+.item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.item:last-child{border-bottom:0}
+.item .main{flex:1 1 200px}
+.item .main small{display:block;color:var(--soft);font-size:14px}
+.num{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.tag{display:inline-block;border-radius:5px;padding:2px 8px;font-size:13px;font-weight:600;background:var(--chip);white-space:nowrap}
+.tag.a{background:var(--accbg);color:var(--acc2)}
+.tag.ok{background:var(--okbg);color:var(--ok)}
+.empty{color:var(--soft);padding:22px 0;text-align:center}
+
+.meter{height:10px;background:var(--chip);border-radius:5px;overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--ink);border-radius:5px}
+.meter i.over{background:var(--acc)}
+
+.tf{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end}
+.tf .w2{grid-column:span 2}.tf .w3{grid-column:span 3}
+@media(max-width:900px){.tf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tf>*,.tf .w2,.tf .w3{grid-column:1/-1}}
+label{display:grid;gap:5px;font-size:14px;font-weight:500;color:var(--soft)}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc);flex:none}
+textarea{min-height:80px;resize:vertical}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;min-height:44px}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);font-weight:600;font-size:14px;padding:0 6px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label:has(input:checked){background:var(--ink);color:var(--card)}
+.seg label:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:-3px}
+.lbl{font-size:14px;font-weight:500;color:var(--soft)}
+
+.week{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0}
+.day{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 2px;text-align:center;font-size:13px;color:var(--soft)}
+.day b{display:block;font-size:17px;color:var(--ink)}
+.day .col{height:40px;display:flex;align-items:flex-end;justify-content:center;margin-top:4px}
+.day .col i{width:60%;background:var(--acc);border-radius:3px 3px 0 0;display:block}
+.day.today{border-color:var(--acc)}
+
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.col4{background:var(--chip);border-radius:12px;padding:10px;min-height:120px}
+.col4 h3{display:flex;justify-content:space-between;padding:4px 4px 10px;font-size:15px}
+.col4 h3 span{color:var(--soft);font-weight:500}
+.cc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;cursor:pointer;text-align:left;width:100%;display:block}
+.cc:hover{border-color:var(--acc)}
+.cc b{display:block}
+.cc small{color:var(--soft);display:block;font-size:13px}
+
+.split{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+.photos{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ph{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;background:var(--chip);border:1px solid var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph button{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;line-height:1;font-size:15px}
+.ph a{display:block;width:100%;height:100%}
+.addph{position:relative;width:72px;height:72px;border:1.5px dashed var(--line);border-radius:8px;display:grid;place-items:center;color:var(--soft);cursor:pointer;font-size:13px;text-align:center;padding:4px}
+.addph input{position:absolute;opacity:0;width:1px;height:1px}
+.addph:focus-within{outline:3px solid var(--acc)}
+.mini{width:36px;height:36px;border-radius:6px;object-fit:cover;border:1px solid var(--line);display:block}
+
+table.q{border-collapse:collapse;width:100%;min-width:640px}
+table.q th{font-size:13px;color:var(--soft);font-weight:600;text-align:left;padding:6px 4px}
+table.q td{padding:4px}
+table.q input,table.q select{min-height:40px;padding:6px 8px}
+table.q .r{text-align:right}
+.tot{display:grid;gap:4px;justify-items:end;margin-top:4px}
+.tot div{display:flex;gap:18px}
+.tot b{min-width:120px;text-align:right}
+.tot .big{font-size:20px}
+
+dialog{border:0;border-radius:14px;padding:0;width:min(540px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog.wide{width:min(900px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(10,12,14,.55)}
+dialog form{display:grid;gap:12px;padding:22px}
+dialog .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+dialog .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:560px){dialog .row3{grid-template-columns:minmax(0,1fr)}}
+dialog .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+dialog .acts .del{margin-right:auto;color:var(--acc2)}
+.chk{display:flex!important;align-items:center;gap:10px;color:var(--ink)!important;min-height:44px;align-self:end}
+
+.note{background:var(--accbg);color:var(--acc2);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:15px;display:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;display:none;z-index:20;max-width:calc(100vw - 32px)}
+.pick{max-width:520px;margin:40px auto}
+.pick .cc{font-size:17px;padding:16px}
+pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max-height:220px;overflow:auto;white-space:pre}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#ff5a1f"/><path d="M9 7v18M9 16l10-9M13 13l9 12" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Kennova</div>
+    <div class="who" id="who" hidden><span class="rl" id="role-tag">Admin</span><span id="me-name"></span><button class="btn sm" id="logout" style="background:transparent;color:#f4f2ee;border-color:#3a3f44">Logga ut</button></div>
+  </div>
+  <nav class="tabs" aria-label="Vyer" id="tabs"></nav>
+</header>
+
+<main>
+  <div class="note" id="note"></div>
+
+  <section id="v-login" hidden>
+    <div class="pick card">
+      <h1>Logga in på Kennova</h1>
+      <form id="f-login" style="display:grid;gap:12px;margin-top:16px">
+        <label>Din e-postadress<input type="email" id="li-email" autocomplete="email" required></label>
+        <button class="btn p" type="submit" id="li-send">Skicka inloggningskod</button>
+      </form>
+      <form id="f-code" hidden style="display:grid;gap:12px;margin-top:16px">
+        <p class="muted" style="margin:0" id="li-sent"></p>
+        <label>Kod från mejlet<input id="li-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
+        <button class="btn p" type="submit">Logga in</button>
+        <button class="btn ghost" type="button" id="li-back">Använd en annan e-postadress</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="v-setup" hidden>
+    <div class="pick card">
+      <h1>Kom igång</h1>
+      <p class="muted" style="margin:8px 0 16px">Det finns ingen admin än. Du blir admin för företaget och kan sedan lägga till dina anställda.</p>
+      <form id="f-setup" style="display:grid;gap:12px">
+        <label>Ditt namn<input id="su-name" required></label>
+        <label>Företagets namn<input id="su-co"></label>
+        <button class="btn p" type="submit">Starta</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="v-valj" hidden>
+    <div class="pick card">
+      <h1>Ditt konto är inte kopplat än</h1>
+      <p class="muted" style="margin:8px 0 0">Du är inloggad som <b id="nk-email"></b>, men den adressen finns inte bland personalen. Be din arbetsledare lägga till dig med just den e-postadressen, och ladda sedan om sidan.</p>
+    </div>
+  </section>
+
+  <section id="v-oversikt" hidden>
+    <div class="head"><div><h1>Översikt</h1><p id="o-date"></p></div><a class="btn p" href="#tid">+ Rapportera tid</a></div>
+    <div class="grid k4">
+      <div class="card kpi hot"><b id="k-unb">0 kr</b><span>Att fakturera (tid, material och godkända ÄTA)</span></div>
+      <div class="card kpi"><b id="k-week">0 h</b><span>Rapporterat denna vecka</span></div>
+      <div class="card kpi"><b id="k-quotes">0 kr</b><span>Skickade offerter, väntar svar</span></div>
+      <div class="card kpi"><b id="k-follow">0</b><span>Kunder att följa upp idag</span></div>
+    </div>
+    <div class="grid k2 sec">
+      <div class="card"><h2>Projekt mot budget</h2><div id="o-proj" class="list"></div></div>
+      <div class="card"><h2>Senast rapporterat</h2><div id="o-time" class="list"></div></div>
+    </div>
+  </section>
+
+  <section id="v-tid" hidden>
+    <div class="head"><div><h1>Tidrapport</h1><p>Rapportera arbete, resor och material på rätt projekt.</p></div></div>
+    <form class="card tf" id="tform">
+      <label>Datum<input type="date" id="t-date" required></label>
+      <label class="w2">Projekt<select id="t-proj" required></select></label>
+      <label id="t-staff-l">Person<select id="t-staff"></select></label>
+      <div class="w2"><span class="lbl">Typ</span>
+        <div class="seg" role="radiogroup" aria-label="Typ" style="margin-top:5px">
+          <label><input type="radio" name="t-kind" id="t-k-arb" value="arbete" checked>Arbete</label>
+          <label><input type="radio" name="t-kind" id="t-k-res" value="resa">Resa</label>
+          <label><input type="radio" name="t-kind" id="t-k-mat" value="material">Material</label>
+        </div>
+      </div>
+      <label><span id="t-qty-t">Timmar</span><input type="number" id="t-qty" min="0" step="0.25" inputmode="decimal" required></label>
+      <label class="w3">Beskrivning<input id="t-note" placeholder="Vad gjordes?"></label>
+      <div class="w2"><span class="lbl" id="t-ph-t">Foto (valfritt)</span><div class="photos" id="t-photos" style="margin-top:5px"></div><label class="chk" id="t-own-l" hidden><input type="checkbox" id="t-own"> Betalt med egna pengar (utlägg)</label></div>
+      <div style="display:flex;align-items:end"><button class="btn p" type="submit" style="flex:1">Spara rad</button></div>
+    </form>
+    <div class="sec">
+      <div class="head" style="margin-bottom:0"><h2 id="w-title">Vecka</h2>
+        <div class="week"><button class="btn sm" id="w-prev" aria-label="Föregående vecka">‹</button><button class="btn sm" id="w-now">Denna vecka</button><button class="btn sm" id="w-next" aria-label="Nästa vecka">›</button>
+        <select id="w-staff" style="min-height:36px;width:auto" aria-label="Visa person"></select></div>
+      </div>
+      <div class="days" id="w-days"></div>
+      <div class="card"><div class="list" id="w-list"></div></div>
+    </div>
+  </section>
+
+  <section id="v-projekt" hidden>
+    <div id="p-list-view">
+      <div class="head"><div><h1>Projekt</h1><p id="p-sub">Budget mot utfall för varje jobb.</p></div><div class="split"><select id="p-filter" style="width:auto" aria-label="Filter"><option value="pågår">Pågående</option><option value="klart">Avslutade</option><option value="">Alla</option></select><button class="btn p adm" id="p-new">+ Nytt projekt</button></div></div>
+      <div class="card"><div class="list" id="p-list"></div></div>
+    </div>
+    <div id="p-detail" hidden></div>
+  </section>
+
+  <section id="v-ata" hidden>
+    <div class="head"><div><h1>ÄTA</h1><p>Ändrings- och tilläggsarbeten som ska godkännas och faktureras.</p></div><button class="btn p" id="a-new">+ Ny ÄTA</button></div>
+    <div class="grid k4 adm" id="a-kpi"></div>
+    <div class="card sec"><div class="list" id="a-list"></div></div>
+  </section>
+
+  <section id="v-offerter" hidden>
+    <div class="head"><div><h1>Offerter</h1><p>När kunden tackar ja blir offerten ett projekt med budget.</p></div><div class="split"><button class="btn" id="co-edit">Företagsuppgifter</button><button class="btn p" id="q-new">+ Ny offert</button></div></div>
+    <div class="grid k4" id="q-kpi"></div>
+    <div class="card sec"><div class="list" id="q-list"></div></div>
+  </section>
+
+  <section id="v-kunder" hidden>
+    <div class="head"><div><h1>Kunder</h1><p>Från förfrågan till återkommande kund.</p></div><div class="split"><input id="c-search" type="search" placeholder="Sök kund" style="width:220px" aria-label="Sök kund"><button class="btn p" id="c-new">+ Ny kund</button></div></div>
+    <div class="pipe" id="c-pipe"></div>
+  </section>
+
+  <section id="v-personal" hidden>
+    <div class="head"><div><h1>Personal</h1><p>Timmar per person den här månaden, och vem som är kopplad till en inloggning.</p></div><button class="btn p" id="s-new">+ Ny person</button></div>
+    <div class="card"><div class="list" id="s-list"></div></div>
+    <div class="card sec">
+      <h2>Så bjuder du in en anställd</h2>
+      <ol style="margin:10px 0 0;padding-left:20px;display:grid;gap:6px">
+        <li>Lägg till personen här ovan med sin e-postadress och behörigheten Anställd.</li>
+        <li>Skicka länken till appen. Personen loggar in med sin e-postadress och en kod som kommer på mejlet. Inget lösenord eller konto behövs.</li>
+        <li>En anställd ser bara Tidrapport, Projekt och ÄTA, och bara sina egna tidrader. Den som har behörigheten Admin ser allt.</li>
+      </ol>
+      <p class="muted" style="margin:10px 0 0">Sätt behörigheten till Inaktiv när någon slutar, så kommer den inte längre in.</p>
+    </div>
+  </section>
+
+  <section id="v-export" hidden>
+    <div class="head"><div><h1>Export</h1><p>Löneunderlag till Fortnox Lön och fakturaunderlag för Fortnox Fakturering.</p></div>
+      <div class="split"><label>Från<input type="date" id="x-from"></label><label>Till<input type="date" id="x-to"></label></div></div>
+    <div class="grid k2e">
+      <div class="card"><div class="split" style="justify-content:space-between"><h2>Löneunderlag till Fortnox Lön</h2><div class="split"><button class="btn sm" id="x-paycsv">CSV</button><button class="btn p sm" id="x-pay">Ladda ner PAXml</button></div></div>
+        <p class="muted" style="margin:6px 0 10px">Arbetstid, milersättning och utlägg per person och dag i vald period, i PAXml 2.0 som Fortnox Lön läser in. Anställningsnumret måste vara samma som i Fortnox.</p><div id="x-warn"></div>
+        <div class="list" id="x-paylist"></div></div>
+      <div class="card"><div class="split" style="justify-content:space-between"><h2>Fakturaunderlag för Fortnox</h2><button class="btn p sm" id="x-inv">Ladda ner CSV</button></div>
+        <p class="muted" style="margin:6px 0 10px">Ofakturerad tid, resor, material och godkända ÄTA per projekt fram till slutdatumet, exklusive moms. Välj projekt, annars tas alla med.</p>
+        <div class="list" id="x-invlist"></div>
+        <div class="split" style="margin-top:12px"><button class="btn" id="x-mark" disabled>Markera valda som fakturerade</button></div></div>
+    </div>
+    <div class="card sec"><h2>Inställningar för Fortnox</h2><p class="muted" style="margin:6px 0 12px">Koderna styr vilken löneart raderna hamnar på i Fortnox Lön. Standardkoderna är PAXml:s egna. Använder ni egna lönearter skriver du in deras nummer här.</p>
+      <form id="f-fx" class="tf" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <label>Tidkod för arbetstid<input id="fx-arb"></label>
+        <label>Kod för milersättning<input id="fx-mil"></label>
+        <label>Kod för utlägg<input id="fx-utl"></label>
+        <label>Artikelnr för arbete (faktura)<input id="fx-art"></label>
+        <div style="grid-column:1/-1"><button class="btn" type="submit">Spara inställningar</button></div>
+      </form></div>
+    <div class="card sec" id="x-fallback" hidden><div class="split" style="justify-content:space-between"><h2 id="x-fb-t">Fil</h2><button class="btn sm" id="x-copy">Kopiera</button></div><p class="muted">Nedladdning går inte i den här vyn. Kopiera texten och spara den som fil.</p><pre class="csv" id="x-fb"></pre></div>
+  </section>
+</main>
+
+<dialog id="d-cust"><form method="dialog" id="f-cust">
+  <h2 id="dc-title">Kund</h2>
+  <label>Namn eller företag<input id="c-name" required></label>
+  <div class="row2"><label>Kontaktperson<input id="c-contact"></label><label>Telefon<input id="c-phone" type="tel"></label></div>
+  <div class="row2"><label>E-post<input id="c-email" type="email"></label><label>Steg<select id="c-stage"><option value="lead">Lead</option><option value="offert">Offert skickad</option><option value="kund">Kund</option><option value="vilande">Vilande</option></select></label></div>
+  <div class="row2"><label>Adress<input id="c-addr"></label><label>Person- eller orgnr<input id="c-pnr"></label></div>
+  <label>Kundnummer i Fortnox<input id="c-fnr"></label>
+  <div class="row2"><label>Värde på affären (kr)<input id="c-value" type="number" min="0" step="1000"></label><label>Följ upp<input id="c-follow" type="date"></label></div>
+  <label>Anteckning<textarea id="c-noteF"></textarea></label>
+  <div id="c-projs" class="muted"></div>
+  <div class="acts"><button type="button" class="btn ghost del" id="c-del">Ta bort</button><button type="button" class="btn" data-close>Avbryt</button><button class="btn p" type="submit">Spara</button></div>
+</form></dialog>
+
+<dialog id="d-proj"><form method="dialog" id="f-proj">
+  <h2 id="dp-title">Projekt</h2>
+  <label>Projektnamn<input id="pr-name" required></label>
+  <label>Kund<select id="pr-cust"></select></label>
+  <label>Adress<input id="pr-addr"></label>
+  <div class="row2"><label>Budget, timmar<input id="pr-budget" type="number" min="0" step="1"></label><label>Timpris (kr)<input id="pr-rate" type="number" min="0" step="10"></label></div>
+  <div class="row2"><label>Milersättning (kr/km)<input id="pr-km" type="number" min="0" step="0.5"></label><label>Status<select id="pr-status"><option value="pågår">Pågår</option><option value="klart">Klart</option></select></label></div>
+  <div class="acts"><button type="button" class="btn ghost del" id="pr-del">Ta bort</button><button type="button" class="btn" data-close>Avbryt</button><button class="btn p" type="submit">Spara</button></div>
+</form></dialog>
+
+<dialog id="d-ata"><form method="dialog" id="f-ata">
+  <h2 id="da-title">ÄTA</h2>
+  <label>Projekt<select id="at-proj" required></select></label>
+  <label>Vad gäller det?<input id="at-title" required placeholder="Till exempel extra fönster i sovrum"></label>
+  <div class="row2"><label>Belopp (kr, exkl. moms)<input id="at-amount" type="number" min="0" step="100"></label><label>Datum<input id="at-date" type="date"></label></div>
+  <label>Status<select id="at-status"><option value="väntar">Väntar på kund</option><option value="godkänd">Godkänd</option><option value="fakturerad">Fakturerad</option><option value="nekad">Nekad</option></select></label>
+  <div><span class="lbl">Foton</span><div class="photos" id="at-photos" style="margin-top:5px"></div></div>
+  <div class="acts"><button type="button" class="btn ghost del" id="at-del">Ta bort</button><button type="button" class="btn" data-close>Avbryt</button><button class="btn p" type="submit">Spara</button></div>
+</form></dialog>
+
+<dialog id="d-staff"><form method="dialog" id="f-staff">
+  <h2 id="ds-title">Person</h2>
+  <label>Namn<input id="st-name" required></label>
+  <div class="row2"><label>Roll<input id="st-role" placeholder="Till exempel snickare"></label><label>Anställningsnr i Fortnox<input id="st-nr"></label></div>
+  <div class="row2"><label>E-post (för inloggning)<input id="st-email" type="email"></label><label>Behörighet<select id="st-access"><option value="anställd">Anställd</option><option value="admin">Admin</option><option value="inaktiv">Inaktiv</option></select></label></div>
+  <div class="acts"><button type="button" class="btn ghost del" id="st-del">Ta bort</button><button type="button" class="btn" data-close>Avbryt</button><button class="btn p" type="submit">Spara</button></div>
+</form></dialog>
+
+<dialog id="d-time"><form method="dialog" id="f-time">
+  <h2>Ändra rad</h2>
+  <div class="row2"><label>Datum<input id="te-date" type="date" required></label><label>Mängd<input id="te-qty" type="number" min="0" step="0.25" required></label></div>
+  <label>Projekt<select id="te-proj"></select></label>
+  <label>Beskrivning<input id="te-note"></label>
+  <div><span class="lbl">Foton</span><div class="photos" id="te-photos" style="margin-top:5px"></div></div>
+  <div class="acts"><button type="button" class="btn ghost del" id="te-del">Ta bort</button><button type="button" class="btn" data-close>Avbryt</button><button class="btn p" type="submit">Spara</button></div>
+</form></dialog>
+
+<dialog id="d-co"><form method="dialog" id="f-co">
+  <h2>Företagsuppgifter</h2>
+  <p class="muted" style="margin:0">Visas på offerterna.</p>
+  <label>Företagsnamn<input id="co-name"></label>
+  <div class="row2"><label>Organisationsnummer<input id="co-org"></label><label>Bankgiro<input id="co-bg"></label></div>
+  <label>Adress<input id="co-addr"></label>
+  <div class="row2"><label>Telefon<input id="co-phone"></label><label>E-post<input id="co-email"></label></div>
+  <label class="chk"><input type="checkbox" id="co-fskatt"> Godkänd för F-skatt</label>
+  <div class="acts"><button type="button" class="btn" data-close>Avbryt</button><button class="btn p" type="submit">Spara</button></div>
+</form></dialog>
+
+<dialog id="d-quote" class="wide"><form method="dialog" id="f-quote">
+  <div class="split" style="justify-content:space-between"><h2 id="dq-title">Offert</h2><span class="tag" id="dq-status"></span></div>
+  <div class="row3">
+    <label>Kund<select id="q-cust"></select></label>
+    <label>Rubrik<input id="q-title" required placeholder="Till exempel badrumsrenovering"></label>
+    <label>Giltig till<input id="q-valid" type="date"></label>
+  </div>
+  <label>Arbetsplatsens adress<input id="q-addr"></label>
+  <div class="scroll"><table class="q"><thead><tr><th style="width:36%">Beskrivning</th><th>Typ</th><th class="r">Antal</th><th>Enhet</th><th class="r">À-pris</th><th class="r">Summa</th><th></th></tr></thead><tbody id="q-rows"></tbody></table></div>
+  <div class="split"><button type="button" class="btn sm" id="q-add-a">+ Arbete</button><button type="button" class="btn sm" id="q-add-m">+ Material</button><button type="button" class="btn sm" id="q-add-o">+ Övrigt</button></div>
+  <div class="row3">
+    <label class="chk"><input type="checkbox" id="q-rot"> ROT-avdrag på arbetet</label>
+    <label>ROT-procent<input id="q-rotpct" type="number" min="0" max="100" step="1"></label>
+    <label>Personer som delar ROT<input id="q-rotn" type="number" min="1" max="4" step="1"></label>
+  </div>
+  <div class="tot" id="q-tot"></div>
+  <label>Villkor och övrigt<textarea id="q-terms"></textarea></label>
+  <div class="acts"><button type="button" class="btn ghost del" id="q-del">Ta bort</button><button type="button" class="btn" id="q-dl">Ladda ner offert</button><button type="button" class="btn" data-close>Avbryt</button><button class="btn p" type="submit">Spara</button></div>
+</form></dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=String(s||'').split('-').map(Number);return new Date(y||1970,(m||1)-1,d||1)};
+const today=()=>ymd(new Date());
+const kr=n=>Math.round(n||0).toLocaleString('sv-SE')+' kr';
+const hrs=n=>(Math.round((n||0)*100)/100).toLocaleString('sv-SE')+' h';
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const isoWeek=d=>{const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());t.setDate(t.getDate()+3-(t.getDay()+6)%7);const w1=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-w1)/864e5-3+(w1.getDay()+6)%7)/7)};
+const DAYS=['mån','tis','ons','tor','fre','lör','sön'];
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/[^a-z0-9-]/gi,'');
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2800)};
+const note=m=>{const n=$('note');n.textContent=m||'';n.style.display=m?'block':'none'};
+
+
+const COLS=['customers','projects','staff','time','ata','quotes','settings'];
+const S={};for(const c of COLS)S[c]={};
+const CFG=window.KENNOVA||{};const sb=window.supabase&&CFG.url&&!/DIN-/.test(CFG.url)?window.supabase.createClient(CFG.url,CFG.key):null;let session=null,loaded=0;
+const ui={week:monday(new Date()),proj:null,email:'',ready:false,tPhotos:[],ePhotos:[],aPhotos:[],xSel:new Set()};
+
+const store={
+  async put(col,id,obj){const old=S[col][id];S[col][id]=obj;render();if(sb){const{error}=await sb.from('docs').upsert({col,id,data:obj,updated_at:new Date().toISOString()});if(error){if(old)S[col][id]=old;else delete S[col][id];render();fail(error)}}},
+  async patch(col,id,p){return store.put(col,id,{...S[col][id],...p})},
+  async del(col,id){const old=S[col][id];delete S[col][id];render();if(sb){const{error}=await sb.from('docs').delete().eq('col',col).eq('id',id);if(error){S[col][id]=old;render();fail(error)}}}
+};
+function fail(e){console.error(e);toast(/row-level|permission|42501/i.test((e&&(e.message||e.code))||'')?'Du har inte behörighet att ändra här.':'Kunde inte spara. Kontrollera nätet och försök igen.')}
+
+/* roles */
+const me=()=>{if(!sb)return arr('staff')[0]||{id:'',access:'admin'};const e=ui.email.toLowerCase();return arr('staff').find(s=>String(s.email||'').toLowerCase()===e&&s.access!=='inaktiv')||null};
+const isAdmin=()=>me()?.access==='admin';
+const myStaff=()=>me()?.id||'';
+const canEditTime=t=>isAdmin()||(t.staffId===myStaff()&&!t.billed);
+
+/* derived */
+const arr=c=>Object.entries(S[c]).map(([id,v])=>({id,...v}));
+const pName=id=>S.projects[id]?.name||'Okänt projekt';
+const sName=id=>S.staff[id]?.name||'Okänd';
+const cName=id=>S.customers[id]?.name||'';
+const company=()=>S.settings.company||{};
+function projStats(pid){
+  const p=S.projects[pid]||{};let h=0,km=0,mat=0,unb=0;
+  for(const t of arr('time'))if(t.projectId===pid){
+    const q=+t.qty||0;
+    if(t.kind==='arbete'){h+=q;if(!t.billed)unb+=q*(+p.rate||0)}
+    else if(t.kind==='resa'){km+=q;if(!t.billed)unb+=q*(+p.kmRate||0)}
+    else{mat+=q;if(!t.billed)unb+=q}
+  }
+  let ata=0;for(const a of arr('ata'))if(a.projectId===pid&&a.status==='godkänd')ata+=+a.amount||0;
+  return{h,km,mat,unb,ata,total:unb+ata}
+}
+const unit=k=>k==='arbete'?'h':k==='resa'?'km':'kr';
+const fmtQty=(k,q)=>k==='arbete'?hrs(q):k==='resa'?(+q||0).toLocaleString('sv-SE')+' km':kr(q);
+
+function opts(sel,items,cur,blank){
+  const el=$(sel);const v=cur??el.value;
+  el.innerHTML=(blank?`<option value="">${esc(blank)}</option>`:'')+items.map(i=>`<option value="${esc(i.id)}">${esc(i.label)}</option>`).join('');
+  if([...el.options].some(o=>o.value===v))el.value=v;
+}
+const byName=(a,b)=>String(a.name).localeCompare(String(b.name),'sv');
+function fillSelects(){
+  const staff=arr('staff').sort(byName).map(s=>({id:s.id,label:s.name}));
+  const projs=arr('projects').filter(p=>p.status!=='klart').sort(byName).map(p=>({id:p.id,label:p.name+(isAdmin()&&cName(p.customerId)?' · '+cName(p.customerId):'')}));
+  const allP=arr('projects').sort(byName).map(p=>({id:p.id,label:p.name}));
+  const custs=arr('customers').sort(byName).map(c=>({id:c.id,label:c.name}));
+  opts('t-staff',staff,$('t-staff').value||myStaff());
+  opts('t-proj',projs);
+  opts('w-staff',staff,null,'Alla');
+  opts('at-proj',isAdmin()?allP:projs);opts('te-proj',allP);
+  opts('pr-cust',custs,null,'Ingen kund');
+  opts('q-cust',custs,null,'Välj kund');
+}
+
+/* views */
+const TABS_ADMIN=[['oversikt','Översikt'],['tid','Tidrapport'],['projekt','Projekt'],['ata','ÄTA'],['offerter','Offerter'],['kunder','Kunder'],['personal','Personal'],['export','Export']];
+const TABS_EMP=[['tid','Tidrapport'],['projekt','Projekt'],['ata','ÄTA']];
+const ALL=['login','setup','valj',...TABS_ADMIN.map(t=>t[0])];
+const tabs=()=>isAdmin()?TABS_ADMIN:TABS_EMP;
+function view(){
+  if(sb&&!session)return 'login';
+  if(!ui.ready)return 'valj';
+  if(sb&&ui.noAdmin&&!me())return 'setup';
+  if(!me())return 'valj';
+  const h=location.hash.slice(1),t=tabs().map(x=>x[0]);
+  return t.includes(h)?h:t[0];
+}
+let lastTabs='';
+function render(){
+  fillSelects();
+  const tb=tabs(),v=view(),key=tb.map(t=>t[0]).join()+v;
+  if(key!==lastTabs){lastTabs=key;$('tabs').innerHTML=['login','setup','valj'].includes(v)?'':tb.map(([k,l])=>`<a href="#${k}"${k===v?' aria-current="page"':''}>${l}</a>`).join('')}
+  for(const x of ALL)$('v-'+x).hidden=x!==v;
+  document.querySelectorAll('.adm').forEach(e=>e.hidden=!isAdmin());
+  $('role-tag').textContent=isAdmin()?'Admin':'Anställd';$('role-tag').hidden=!me();
+  $('who').hidden=!session;$('me-name').textContent=me()?.name||ui.email;
+  $('t-staff-l').hidden=!isAdmin();$('w-staff').hidden=!isAdmin();
+  ({login:()=>{},setup:()=>{},valj:rPick,oversikt:rOver,tid:rTid,projekt:rProj,ata:rAta,offerter:rQuotes,kunder:rKund,personal:rPers,export:rExport})[v]();
+}
+const emptyMsg=m=>`<div class="empty">${m}</div>`;
+
+function rPick(){$('nk-email').textContent=ui.ready?ui.email:'…'}
+
+function rOver(){
+  const d=new Date();$('o-date').textContent=d.toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'})+', vecka '+isoWeek(d);
+  const m=monday(d),from=ymd(m),to=ymd(addDays(m,6));
+  let wk=0,unb=0;for(const t of arr('time'))if(t.kind==='arbete'&&t.date>=from&&t.date<=to)wk+=+t.qty||0;
+  const act=arr('projects').filter(p=>p.status!=='klart');
+  for(const p of arr('projects'))unb+=projStats(p.id).total;
+  $('k-unb').textContent=kr(unb);$('k-week').textContent=hrs(wk);
+  $('k-quotes').textContent=kr(arr('quotes').filter(q=>q.status==='skickad').reduce((x,q)=>x+qTotals(q).net,0));
+  $('k-follow').textContent=arr('customers').filter(c=>c.follow&&c.follow<=today()&&c.stage!=='vilande').length;
+  $('o-proj').innerHTML=act.length?act.map(p=>{const s=projStats(p.id),b=+p.budgetHours||0,pc=b?Math.min(100,s.h/b*100):0;return`<a class="item" href="#projekt" data-open="${esc(p.id)}" style="text-decoration:none;color:inherit;display:block"><div class="split" style="justify-content:space-between"><span><b>${esc(p.name)}</b> <small style="color:var(--soft)">${esc(cName(p.customerId))}</small></span><span class="num">${hrs(s.h)} av ${b?hrs(b):'–'}</span></div><div class="meter"><i class="${b&&s.h>b?'over':''}" style="width:${pc}%"></i></div></a>`}).join(''):emptyMsg('Inga pågående projekt ännu.');
+  const recent=arr('time').sort((a,b)=>(b.date+b.created).localeCompare(a.date+a.created)).slice(0,7);
+  $('o-time').innerHTML=recent.length?recent.map(tRow).join(''):emptyMsg('Inget rapporterat ännu.');
+}
+const URLS={};
+const phImg=(id,cls,alt)=>`<a data-phl="${esc(id)}" ${URLS[id]?`href="${esc(URLS[id])}"`:''} target="_blank" rel="noopener"><img ${cls?`class="${cls}"`:''} data-ph="${esc(id)}" ${URLS[id]?`src="${esc(URLS[id])}"`:''} alt="${alt}"></a>`;
+const thumbs=ids=>(ids||[]).slice(0,3).map(i=>phImg(i,'mini','Foto')).join('');
+let hyd=0;async function hydrate(){if(!sb||hyd)return;const need=[...new Set([...document.querySelectorAll('img[data-ph]:not([src])')].map(i=>i.dataset.ph))].filter(i=>!URLS[i]);if(!need.length)return;hyd=1;
+  try{const{data}=await sb.storage.from('photos').createSignedUrls(need,3600*8);for(const d of data||[])if(d.signedUrl)URLS[d.path]=d.signedUrl}catch(e){}hyd=0;
+  document.querySelectorAll('img[data-ph]:not([src])').forEach(i=>{const u=URLS[i.dataset.ph];if(u){i.src=u;i.parentElement.href=u}})}
+new MutationObserver(()=>{clearTimeout(hydrate.t);hydrate.t=setTimeout(hydrate,50)}).observe(document.body,{childList:true,subtree:true});
+function tRow(t){return`<div class="item"><div class="main"><b>${esc(pName(t.projectId))}</b><small>${esc(parse(t.date).toLocaleDateString('sv-SE',{weekday:'short',day:'numeric',month:'short'}))} · ${esc(sName(t.staffId))}${t.note?' · '+esc(t.note):''}</small></div>${thumbs(t.photos)}${t.kind!=='arbete'?`<span class="tag">${t.kind==='resa'?'Resa':'Material'}</span>`:''}${t.billed?'<span class="tag ok">Fakturerad</span>':''}<span class="num">${fmtQty(t.kind,t.qty)}</span>${canEditTime(t)?`<button class="btn sm ghost" data-edit-time="${esc(t.id)}">Ändra</button>`:''}</div>`}
+
+function rTid(){
+  if(!$('t-date').value)$('t-date').value=today();
+  const k=document.querySelector('[name=t-kind]:checked').value;
+  $('t-qty-t').textContent=k==='arbete'?'Timmar':k==='resa'?'Kilometer':'Belopp (kr)';
+  $('t-ph-t').textContent=k==='material'?'Kvitto eller följesedel':'Foto (valfritt)';$('t-own-l').hidden=k!=='material';
+  drawPhotos('t-photos',ui.tPhotos,'t');
+  const m=ui.week,from=ymd(m),to=ymd(addDays(m,6)),who=isAdmin()?$('w-staff').value:myStaff();
+  $('w-title').textContent=`Vecka ${isoWeek(m)} · ${m.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}–${addDays(m,6).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}`;
+  const rows=arr('time').filter(t=>t.date>=from&&t.date<=to&&(!who||t.staffId===who)).sort((a,b)=>(a.date+a.created).localeCompare(b.date+b.created));
+  const per=Array(7).fill(0);for(const t of rows)if(t.kind==='arbete'){const i=Math.round((parse(t.date)-m)/864e5);if(i>=0&&i<7)per[i]+=+t.qty||0}
+  const mx=Math.max(8,...per),td=today();
+  $('w-days').innerHTML=per.map((h,i)=>`<div class="day${ymd(addDays(m,i))===td?' today':''}">${DAYS[i]} ${addDays(m,i).getDate()}<div class="col"><i style="height:${h/mx*100}%"></i></div><b>${h?(Math.round(h*100)/100).toLocaleString('sv-SE'):'–'}</b></div>`).join('');
+  const tot=per.reduce((a,b)=>a+b,0);
+  $('w-list').innerHTML=rows.length?rows.map(tRow).join('')+`<div class="item" style="justify-content:flex-end"><b>Summa arbetstid</b><span class="num">${hrs(tot)}</span></div>`:emptyMsg('Inga rader den här veckan.');
+}
+
+function rProj(){
+  if(ui.proj&&S.projects[ui.proj]){$('p-list-view').hidden=true;$('p-detail').hidden=false;return rProjDetail(ui.proj)}
+  ui.proj=null;$('p-list-view').hidden=false;$('p-detail').hidden=true;
+  const A=isAdmin();
+  $('p-sub').textContent=A?'Budget mot utfall för varje jobb.':'Pågående jobb och adresser.';
+  const f=$('p-filter').value;
+  const ps=arr('projects').filter(p=>!f||p.status===f).sort(byName);
+  $('p-list').innerHTML=ps.length?ps.map(p=>{const s=projStats(p.id),b=+p.budgetHours||0,pc=b?Math.min(100,s.h/b*100):0;return`<div class="item"><div class="main"><b>${esc(p.name)}</b><small>${A?esc(cName(p.customerId)||'Ingen kund')+(p.address?' · ':''):''}${esc(p.address||'')}</small>${A?`<div class="meter" style="max-width:360px"><i class="${b&&s.h>b?'over':''}" style="width:${pc}%"></i></div>`:''}</div>${A?`<span class="num">${hrs(s.h)} av ${b?hrs(b):'–'}</span>`:''}${A&&s.total?`<span class="tag a">${kr(s.total)} att fakturera</span>`:''}<button class="btn sm" data-open="${esc(p.id)}">Öppna</button></div>`}).join(''):emptyMsg(A?'Inga projekt här. Skapa ett med knappen ovan eller från en offert.':'Inga projekt här.');
+}
+function rProjDetail(id){
+  const p=S.projects[id],s=projStats(id),b=+p.budgetHours||0,A=isAdmin();
+  const rows=arr('time').filter(t=>t.projectId===id&&(A||t.staffId===myStaff())).sort((a,b)=>(b.date+b.created).localeCompare(a.date+a.created));
+  const byP={};for(const t of arr('time'))if(t.projectId===id&&t.kind==='arbete')byP[t.staffId]=(byP[t.staffId]||0)+(+t.qty||0);
+  const mx=Math.max(1,...Object.values(byP));
+  const atas=arr('ata').filter(a=>a.projectId===id);
+  const q=p.quoteId&&S.quotes[p.quoteId];
+  $('p-detail').innerHTML=`
+  <div class="head"><div><button class="btn sm ghost" id="pd-back">‹ Alla projekt</button><h1 style="margin-top:6px">${esc(p.name)}</h1><p>${A?esc(cName(p.customerId)||'Ingen kund')+' · ':''}${esc(p.address||'')}${p.address?' · ':''}${p.status==='klart'?'Avslutat':'Pågår'}${A&&q?' · från offert '+esc(q.number):''}</p></div>
+  ${A?`<div class="split"><button class="btn" data-edit-proj="${esc(id)}">Ändra projekt</button><button class="btn p" id="pd-bill" ${s.total?'':'disabled'}>Markera som fakturerat</button></div>`:''}</div>
+  ${A?`<div class="grid k4">
+    <div class="card kpi hot"><b>${kr(s.total)}</b><span>Att fakturera</span></div>
+    <div class="card kpi"><b>${hrs(s.h)}</b><span>Arbetstid av ${b?hrs(b):'ingen budget'}</span></div>
+    <div class="card kpi"><b>${kr(s.mat)}</b><span>Material</span></div>
+    <div class="card kpi"><b>${(s.km).toLocaleString('sv-SE')} km</b><span>Resor</span></div>
+  </div>
+  ${b?`<div class="card sec"><div class="split" style="justify-content:space-between"><b>Budget mot utfall, timmar</b><span class="num">${Math.round(s.h/b*100)} %</span></div><div class="meter" style="height:14px"><i class="${s.h>b?'over':''}" style="width:${Math.min(100,s.h/b*100)}%"></i></div></div>`:''}`:''}
+  <div class="grid k2 sec">
+    <div class="card"><h2>${A?'Rader':'Mina rader'}</h2><div class="list">${rows.length?rows.map(tRow).join(''):emptyMsg('Inget rapporterat ännu.')}</div></div>
+    <div class="grid" style="align-content:start">
+      ${A?`<div class="card"><h2>Timmar per person</h2>${Object.keys(byP).length?Object.entries(byP).sort((a,b)=>b[1]-a[1]).map(([sid,h])=>`<div style="margin-top:12px"><div class="split" style="justify-content:space-between"><span>${esc(sName(sid))}</span><span class="num">${hrs(h)}</span></div><div class="meter"><i style="width:${h/mx*100}%"></i></div></div>`).join(''):emptyMsg('Inga timmar än.')}</div>`:''}
+      <div class="card"><div class="split" style="justify-content:space-between"><h2>ÄTA</h2><button class="btn sm" id="pd-ata">+ Ny ÄTA</button></div><div class="list">${atas.length?atas.map(aRow).join(''):emptyMsg('Inga ÄTA på projektet.')}</div></div>
+    </div>
+  </div>`;
+}
+const ST={väntar:['Väntar på kund','a'],godkänd:['Godkänd','ok'],fakturerad:['Fakturerad',''],nekad:['Nekad','']};
+const canEditAta=a=>isAdmin()||(a.by===myStaff()&&a.status==='väntar');
+function aRow(a){const s=ST[a.status]||ST.väntar;return`<div class="item"><div class="main"><b>${esc(a.title)}</b><small>${esc(pName(a.projectId))} · ${esc(a.date||'')}${a.by?' · '+esc(sName(a.by)):''}</small></div>${thumbs(a.photos)}<span class="tag ${s[1]}">${s[0]}</span>${isAdmin()||a.amount?`<span class="num">${a.amount?kr(a.amount):'Ej prissatt'}</span>`:''}${canEditAta(a)?`<button class="btn sm ghost" data-edit-ata="${esc(a.id)}">Ändra</button>`:''}</div>`}
+
+function rAta(){
+  const as=arr('ata').filter(a=>isAdmin()||a.by===myStaff()||S.projects[a.projectId]?.status!=='klart').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const sum=st=>as.filter(a=>a.status===st).reduce((x,a)=>x+(+a.amount||0),0);
+  $('a-kpi').innerHTML=[['väntar','Väntar på kund'],['godkänd','Godkänt, ej fakturerat'],['fakturerad','Fakturerat'],['nekad','Nekat']].map(([k,l],i)=>`<div class="card kpi${i===1?' hot':''}"><b>${kr(sum(k))}</b><span>${l}</span></div>`).join('');
+  $('a-list').innerHTML=as.length?as.map(aRow).join(''):emptyMsg('Inga ÄTA registrerade.');
+}
+
+/* quotes */
+const QST={utkast:['Utkast',''],skickad:['Skickad','a'],accepterad:['Accepterad','ok'],nekad:['Nekad','']};
+function qTotals(q){
+  let arb=0,net=0;for(const r of q.rows||[]){const s=(+r.qty||0)*(+r.price||0);net+=s;if(r.type==='arbete')arb+=s}
+  const vat=net*.25,gross=net+vat;
+  const rot=q.rot?Math.min(arb*1.25*(+q.rotPct||0)/100,50000*(+q.rotN||1)):0;
+  return{arb,net,vat,gross,rot,pay:gross-rot}
+}
+function rQuotes(){
+  const qs=arr('quotes').sort((a,b)=>String(b.number).localeCompare(String(a.number)));
+  const sum=st=>qs.filter(q=>q.status===st).reduce((x,q)=>x+qTotals(q).net,0);
+  $('q-kpi').innerHTML=[['utkast','Utkast'],['skickad','Skickade, väntar svar'],['accepterad','Accepterade'],['nekad','Nekade']].map(([k,l],i)=>`<div class="card kpi${i===1?' hot':''}"><b>${kr(sum(k))}</b><span>${l} · ${qs.filter(q=>q.status===k).length} st, exkl. moms</span></div>`).join('');
+  $('q-list').innerHTML=qs.length?qs.map(q=>{const t=qTotals(q),s=QST[q.status]||QST.utkast;return`<div class="item"><div class="main"><b>${esc(q.number)} · ${esc(q.title)}</b><small>${esc(cName(q.customerId)||'Ingen kund')}${q.valid?' · giltig till '+esc(q.valid):''}</small></div><span class="tag ${s[1]}">${s[0]}</span><span class="num">${kr(t.net)}</span>${q.status==='utkast'?`<button class="btn sm" data-qst="skickad" data-q="${esc(q.id)}">Markera skickad</button>`:''}${q.status==='skickad'?`<button class="btn sm p" data-qst="accepterad" data-q="${esc(q.id)}">Kunden tackade ja</button><button class="btn sm" data-qst="nekad" data-q="${esc(q.id)}">Nej</button>`:''}${q.projectId&&S.projects[q.projectId]?`<button class="btn sm" data-open="${esc(q.projectId)}">Projekt</button>`:''}<button class="btn sm ghost" data-edit-quote="${esc(q.id)}">Öppna</button></div>`}).join(''):emptyMsg('Inga offerter ännu. Skapa en med knappen ovan.');
+}
+let qE=null;
+const UNITS={arbete:'h',material:'st',övrigt:'st'};
+function quoteDlg(id){
+  const q=id?JSON.parse(JSON.stringify(S.quotes[id])):{status:'utkast',rows:[{text:'',type:'arbete',qty:'',unit:'h',price:650}],rot:true,rotPct:30,rotN:1,valid:ymd(addDays(new Date(),30)),terms:'Offerten gäller i 30 dagar. Betalning 30 dagar netto. Eventuella ÄTA debiteras enligt timpris.'};
+  qE={id:id||null,q};
+  $('dq-title').textContent=id?'Offert '+q.number:'Ny offert';
+  const s=QST[q.status]||QST.utkast;$('dq-status').textContent=s[0];$('dq-status').className='tag '+s[1];
+  $('q-cust').value=q.customerId||'';$('q-title').value=q.title||'';$('q-valid').value=q.valid||'';$('q-addr').value=q.address||'';
+  $('q-rot').checked=!!q.rot;$('q-rotpct').value=q.rotPct??30;$('q-rotn').value=q.rotN||1;$('q-terms').value=q.terms||'';
+  $('q-del').hidden=!id;drawQRows();$('d-quote').showModal();
+}
+function drawQRows(){
+  $('q-rows').innerHTML=qE.q.rows.map((r,i)=>`<tr data-i="${i}">
+   <td><input data-f="text" value="${esc(r.text)}" aria-label="Beskrivning" placeholder="${r.type==='arbete'?'Till exempel rivning':'Till exempel kakel'}"></td>
+   <td><select data-f="type" aria-label="Typ">${['arbete','material','övrigt'].map(t=>`<option${t===r.type?' selected':''}>${t}</option>`).join('')}</select></td>
+   <td><input data-f="qty" type="number" min="0" step="0.5" class="r" value="${esc(r.qty)}" aria-label="Antal" style="width:80px"></td>
+   <td><input data-f="unit" value="${esc(r.unit)}" aria-label="Enhet" style="width:64px"></td>
+   <td><input data-f="price" type="number" min="0" step="1" class="r" value="${esc(r.price)}" aria-label="À-pris" style="width:100px"></td>
+   <td class="r num" data-sum>${kr((+r.qty||0)*(+r.price||0))}</td>
+   <td><button type="button" class="btn sm ghost" data-qdel="${i}" aria-label="Ta bort rad">✕</button></td></tr>`).join('');
+  qTot();
+}
+function readQ(){const q=qE.q;q.customerId=$('q-cust').value;q.title=$('q-title').value.trim();q.valid=$('q-valid').value;q.address=$('q-addr').value.trim();q.rot=$('q-rot').checked;q.rotPct=+$('q-rotpct').value||0;q.rotN=+$('q-rotn').value||1;q.terms=$('q-terms').value;return q}
+function qTot(){const t=qTotals(readQ());$('q-tot').innerHTML=`<div><span>Varav arbete</span><b>${kr(t.arb)}</b></div><div><span>Summa exkl. moms</span><b>${kr(t.net)}</b></div><div><span>Moms 25 %</span><b>${kr(t.vat)}</b></div><div><span>Totalt inkl. moms</span><b>${kr(t.gross)}</b></div>${t.rot?`<div><span>Preliminärt ROT-avdrag</span><b>−${kr(t.rot)}</b></div>`:''}<div class="big"><span>Att betala</span><b>${kr(t.pay)}</b></div>`}
+$('q-rows').addEventListener('input',e=>{const tr=e.target.closest('tr'),f=e.target.dataset.f;if(!tr||!f||f==='type')return;const r=qE.q.rows[+tr.dataset.i];r[f]=e.target.value;tr.querySelector('[data-sum]').textContent=kr((+r.qty||0)*(+r.price||0));qTot()});
+$('q-rows').addEventListener('change',e=>{if(e.target.dataset.f!=='type')return;const tr=e.target.closest('tr'),r=qE.q.rows[+tr.dataset.i];r.type=e.target.value;r.unit=UNITS[r.type];tr.querySelector('[data-f=unit]').value=r.unit;qTot()});
+$('q-rows').addEventListener('click',e=>{const b=e.target.closest('[data-qdel]');if(!b)return;qE.q.rows.splice(+b.dataset.qdel,1);drawQRows()});
+for(const[b,t,p]of[['q-add-a','arbete',650],['q-add-m','material',''],['q-add-o','övrigt','']])$(b).addEventListener('click',()=>{qE.q.rows.push({text:'',type:t,qty:'',unit:UNITS[t],price:p});drawQRows();$('q-rows').querySelector('tr:last-child input')?.focus()});
+['q-rot','q-rotpct','q-rotn','q-cust'].forEach(i=>$(i).addEventListener('input',qTot));
+$('f-quote').addEventListener('submit',e=>{const q=readQ();if(!q.customerId){e.preventDefault();toast('Välj en kund först');return}
+  const id=qE.id||uid();if(!q.number)q.number=nextNo();if(!q.created)q.created=new Date().toISOString();
+  q.rows=q.rows.filter(r=>r.text||+r.qty||+r.price).map(r=>({text:String(r.text||''),type:r.type,qty:+r.qty||0,unit:String(r.unit||''),price:+r.price||0}));
+  store.put('quotes',id,q);toast('Offerten sparades')});
+const nextNo=()=>String(Math.max(1000,...arr('quotes').map(q=>+q.number||0))+1);
+async function setQStatus(id,st){
+  const q=S.quotes[id];if(!q)return;
+  await store.patch('quotes',id,{status:st});
+  const c=S.customers[q.customerId];
+  if(st==='skickad'&&c&&c.stage==='lead')await store.patch('customers',q.customerId,{stage:'offert',value:Math.round(qTotals(q).net)});
+  if(st==='accepterad'){
+    if(c&&c.stage!=='kund')await store.patch('customers',q.customerId,{stage:'kund'});
+    if(!q.projectId||!S.projects[q.projectId]){
+      const hr=(q.rows||[]).filter(r=>r.type==='arbete'&&/^(h|tim)/i.test(r.unit)),h=hr.reduce((x,r)=>x+(+r.qty||0),0);
+      const rate=h?Math.round(hr.reduce((x,r)=>x+(+r.qty||0)*(+r.price||0),0)/h):650;
+      const pid=uid();
+      await store.put('projects',pid,{name:q.title||'Projekt',customerId:q.customerId,address:q.address||c?.addr||'',budgetHours:h,rate,kmRate:25,status:'pågår',quoteId:id,created:new Date().toISOString()});
+      await store.patch('quotes',id,{projectId:pid});
+      toast('Projektet skapades från offerten');return;
+    }
+  }
+  toast('Offerten är '+QST[st][0].toLowerCase());
+}
+function quoteHtml(q){
+  const co=company(),c=S.customers[q.customerId]||{},t=qTotals(q);
+  const rows=(q.rows||[]).map(r=>`<tr><td>${esc(r.text)}</td><td class="r">${esc((+r.qty||0).toLocaleString('sv-SE'))} ${esc(r.unit)}</td><td class="r">${kr(r.price)}</td><td class="r">${kr((+r.qty||0)*(+r.price||0))}</td></tr>`).join('');
+  return`<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><title>Offert ${esc(q.number)}</title><style>body{font:15px/1.5 Arial,sans-serif;color:#1b1e21;max-width:800px;margin:40px auto;padding:0 24px}h1{font-size:28px;margin:0}table{width:100%;border-collapse:collapse;margin:24px 0}th,td{padding:8px 6px;border-bottom:1px solid #ddd;text-align:left}th{font-size:13px;color:#555}.r{text-align:right}.top{display:flex;justify-content:space-between;gap:24px;border-bottom:4px solid #ff5a1f;padding-bottom:16px;margin-bottom:24px}.tot{margin-left:auto;max-width:340px}.tot div{display:flex;justify-content:space-between;gap:20px;padding:3px 0}.big{font-weight:bold;font-size:18px;border-top:2px solid #1b1e21;margin-top:6px;padding-top:6px}.small{font-size:13px;color:#555}</style></head><body>
+<div class="top"><div><h1>Offert</h1><div>Nr ${esc(q.number)} · ${esc((q.created||'').slice(0,10))}</div>${q.valid?`<div>Giltig till ${esc(q.valid)}</div>`:''}</div><div style="text-align:right"><b>${esc(co.name||'Ditt företag')}</b><br>${esc(co.addr||'')}<br>${esc(co.phone||'')} ${esc(co.email||'')}</div></div>
+<p><b>Till:</b> ${esc(c.name||'')}${c.contact?', '+esc(c.contact):''}<br>${esc(c.addr||'')}</p>
+<h2 style="font-size:20px">${esc(q.title)}</h2>${q.address?`<p>Arbetsplats: ${esc(q.address)}</p>`:''}
+<table><thead><tr><th>Beskrivning</th><th class="r">Antal</th><th class="r">À-pris</th><th class="r">Summa</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="tot"><div><span>Summa exkl. moms</span><span>${kr(t.net)}</span></div><div><span>Moms 25 %</span><span>${kr(t.vat)}</span></div><div><span>Totalt inkl. moms</span><span>${kr(t.gross)}</span></div>${t.rot?`<div><span>Preliminärt ROT-avdrag</span><span>−${kr(t.rot)}</span></div>`:''}<div class="big"><span>Att betala</span><span>${kr(t.pay)}</span></div></div>
+${t.rot?`<p class="small">ROT-avdraget är preliminärt och förutsätter att kunden har utrymme kvar för skattereduktion. Arbetskostnad inkl. moms: ${kr(t.arb*1.25)}.</p>`:''}
+<p style="white-space:pre-wrap">${esc(q.terms||'')}</p>
+<p class="small">${esc(co.name||'')}${co.org?' · Org.nr '+esc(co.org):''}${co.bg?' · Bankgiro '+esc(co.bg):''}${co.fskatt?' · Godkänd för F-skatt':''}</p>
+</body></html>`;
+}
+$('q-dl').addEventListener('click',()=>{const q={...readQ()};if(!q.number)q.number=qE.id?S.quotes[qE.id].number:nextNo();if(!q.created)q.created=new Date().toISOString();saveFile(`Offert-${q.number}.html`,quoteHtml(q))});
+
+/* customers */
+const STAGES=[['lead','Lead'],['offert','Offert skickad'],['kund','Kund'],['vilande','Vilande']];
+function rKund(){
+  const q=$('c-search').value.trim().toLowerCase();
+  const cs=arr('customers').filter(c=>!q||[c.name,c.contact,c.email,c.phone].join(' ').toLowerCase().includes(q));
+  const td=today();
+  $('c-pipe').innerHTML=STAGES.map(([k,l])=>{const list=cs.filter(c=>(c.stage||'lead')===k).sort((a,b)=>(a.follow||'9').localeCompare(b.follow||'9'));const v=list.reduce((x,c)=>x+(+c.value||0),0);
+    return`<div class="col4"><h3>${l}<span>${list.length}${v?' · '+kr(v):''}</span></h3>${list.map(c=>{const np=arr('projects').filter(p=>p.customerId===c.id).length,nq=arr('quotes').filter(x=>x.customerId===c.id).length;return`<button class="cc" data-edit-cust="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc(c.contact||'')}${c.phone?' · '+esc(c.phone):''}</small>${c.value?`<small class="num" style="color:var(--ink)">${kr(c.value)}</small>`:''}${c.follow?`<small style="${c.follow<=td?'color:var(--acc2);font-weight:600':''}">Följ upp ${esc(c.follow)}</small>`:''}${np||nq?`<small>${nq?nq+(nq>1?' offerter':' offert'):''}${np&&nq?' · ':''}${np?np+' projekt':''}</small>`:''}</button>`}).join('')||'<div class="empty" style="padding:10px">Tomt</div>'}</div>`}).join('');
+}
+
+/* staff */
+function rPers(){
+  const d=new Date(),from=ymd(new Date(d.getFullYear(),d.getMonth(),1)),to=ymd(new Date(d.getFullYear(),d.getMonth()+1,0));
+  const ss=arr('staff').sort(byName);
+  const h=id=>arr('time').filter(t=>t.staffId===id&&t.kind==='arbete'&&t.date>=from&&t.date<=to).reduce((x,t)=>x+(+t.qty||0),0);
+  const mx=Math.max(1,...ss.map(s=>h(s.id)));
+  $('s-list').innerHTML=ss.length?ss.map(s=>{const v=h(s.id);return`<div class="item"><div class="main"><b>${esc(s.name)}</b><small>${esc(s.role||'')}${s.nr?' · nr '+esc(s.nr):''}${s.email?' · '+esc(s.email):''}</small><div class="meter" style="max-width:360px"><i style="width:${v/mx*100}%"></i></div></div>${s.access==='admin'?'<span class="tag a">Admin</span>':s.access==='inaktiv'?'<span class="tag">Inaktiv</span>':''}${s.email?'':'<span class="tag">Saknar e-post</span>'}<span class="num">${hrs(v)}</span><button class="btn sm ghost" data-edit-staff="${esc(s.id)}">Ändra</button></div>`}).join(''):emptyMsg('Lägg till dig själv och dina kollegor för att börja rapportera.');
+}
+
+/* export */
+const csvCell=v=>{const s=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return/[";\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const toCsv=rows=>'\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
+function xRange(){const d=new Date();if(!$('x-from').value)$('x-from').value=ymd(new Date(d.getFullYear(),d.getMonth(),1));if(!$('x-to').value)$('x-to').value=ymd(new Date(d.getFullYear(),d.getMonth()+1,0));return[$('x-from').value,$('x-to').value]}
+function payRows(){
+  const[f,t]=xRange(),m={};
+  for(const r of arr('time'))if(r.date>=f&&r.date<=t){const k=r.staffId+'|'+r.date;m[k]=m[k]||{staffId:r.staffId,date:r.date,h:0,km:0,ut:0};if(r.kind==='arbete')m[k].h+=+r.qty||0;else if(r.kind==='resa')m[k].km+=+r.qty||0;else if(r.paidBy==='egen')m[k].ut+=+r.qty||0}
+  return Object.values(m).sort((a,b)=>(sName(a.staffId)+a.date).localeCompare(sName(b.staffId)+b.date,'sv'));
+}
+function invItems(){
+  const[,t]=xRange(),out=[];
+  for(const p of arr('projects').sort(byName)){
+    const rows=[];
+    for(const r of arr('time').filter(x=>x.projectId===p.id&&!x.billed&&x.date<=t).sort((a,b)=>a.date.localeCompare(b.date))){
+      if(r.kind==='arbete')rows.push({src:'time',id:r.id,date:r.date,text:'Arbete'+(r.note?': '+r.note:'')+' ('+sName(r.staffId)+')',qty:+r.qty||0,unit:'h',price:+p.rate||0});
+      else if(r.kind==='resa')rows.push({src:'time',id:r.id,date:r.date,text:'Resa'+(r.note?': '+r.note:''),qty:+r.qty||0,unit:'km',price:+p.kmRate||0});
+      else rows.push({src:'time',id:r.id,date:r.date,text:'Material'+(r.note?': '+r.note:''),qty:1,unit:'st',price:+r.qty||0});
+    }
+    for(const a of arr('ata').filter(x=>x.projectId===p.id&&x.status==='godkänd'&&(!x.date||x.date<=t)))rows.push({src:'ata',id:a.id,date:a.date||'',text:'ÄTA: '+a.title,qty:1,unit:'st',price:+a.amount||0});
+    if(rows.length)out.push({p,rows,sum:rows.reduce((x,r)=>x+r.qty*r.price,0)});
+  }
+  return out;
+}
+function rExport(){
+  const c=fx();for(const[k,id]of[['arb','fx-arb'],['mil','fx-mil'],['utl','fx-utl'],['art','fx-art']])if(document.activeElement!==$(id))$(id).value=c[k]||'';
+  {const[f,t]=xRange();const miss=[...new Set(arr('time').filter(r=>r.date>=f&&r.date<=t&&!S.staff[r.staffId]?.nr).map(r=>sName(r.staffId)))];
+   $('x-warn').innerHTML=miss.length?`<p class="tag a" style="white-space:normal;margin:0 0 8px">Saknar anställningsnr och kommer inte med i PAXml-filen: ${miss.map(esc).join(', ')}</p>`:'';}
+  const per={};for(const r of payRows()){const p=per[r.staffId]=per[r.staffId]||{h:0,km:0,ut:0};p.h+=r.h;p.km+=r.km;p.ut+=r.ut}
+  $('x-paylist').innerHTML=Object.keys(per).length?Object.entries(per).map(([s,v])=>`<div class="item"><div class="main"><b>${esc(sName(s))}</b><small>${v.km?v.km.toLocaleString('sv-SE')+' km':''}${v.km&&v.ut?' · ':''}${v.ut?'Utlägg '+kr(v.ut):''}</small></div><span class="num">${hrs(v.h)}</span></div>`).join(''):emptyMsg('Inga tidrader i perioden.');
+  const inv=invItems();for(const id of [...ui.xSel])if(!inv.some(i=>i.p.id===id))ui.xSel.delete(id);
+  $('x-invlist').innerHTML=inv.length?inv.map(i=>`<label class="item" style="cursor:pointer;color:var(--ink);display:flex;font-size:16px;font-weight:400"><input type="checkbox" data-xsel="${esc(i.p.id)}"${ui.xSel.has(i.p.id)?' checked':''}><div class="main"><b>${esc(i.p.name)}</b><small>${esc(cName(i.p.customerId)||'Ingen kund')} · ${i.rows.length} rader</small></div><span class="num">${kr(i.sum)}</span></label>`).join(''):emptyMsg('Inget ofakturerat fram till slutdatumet.');
+  $('x-mark').disabled=!ui.xSel.size;
+}
+$('x-paycsv').addEventListener('click',()=>{const[f,t]=xRange();const rows=[['Anställningsnr','Namn','Datum','Arbetstimmar','Kilometer','Utlägg (kr)']];for(const r of payRows())rows.push([S.staff[r.staffId]?.nr||'',sName(r.staffId),r.date,r.h,r.km,r.ut]);saveFile(`Loneunderlag_${f}_${t}.csv`,toCsv(rows))});
+const fx=()=>({arb:'ARB',mil:'MIL_FRI',utl:'UTLÄGG',art:'',...(S.settings.fortnox||{})});
+const xe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const num=n=>String(Math.round((+n||0)*100)/100);
+function paxml(){
+  const[f,t]=xRange(),c=fx(),co=company(),tid=[],lon=[];
+  for(const r of arr('time').filter(r=>r.date>=f&&r.date<=t).sort((a,b)=>a.date.localeCompare(b.date))){
+    const nr=S.staff[r.staffId]?.nr;if(!nr)continue;const info=xe(pName(r.projectId)+(r.note?': '+r.note:''));
+    if(r.kind==='arbete')tid.push(`    <tidtrans anstid="${xe(nr)}"><tidkod>${xe(c.arb)}</tidkod><datum>${r.date}</datum><timmar>${num(r.qty)}</timmar><info>${info}</info></tidtrans>`);
+    else if(r.kind==='resa')lon.push(`    <lonetrans anstid="${xe(nr)}"><lonkod>${xe(c.mil)}</lonkod><benamning>Milersättning</benamning><datum>${r.date}</datum><antal>${num((+r.qty||0)/10)}</antal><kommentar>${info}</kommentar></lonetrans>`);
+    else if(r.paidBy==='egen')lon.push(`    <lonetrans anstid="${xe(nr)}"><lonkod>${xe(c.utl)}</lonkod><benamning>Utlägg</benamning><datum>${r.date}</datum><antal>1</antal><apris>${num(r.qty)}</apris><belopp>${num(r.qty)}</belopp><kommentar>${info}</kommentar></lonetrans>`);
+  }
+  const now=new Date();
+  return `<?xml version="1.0" encoding="utf-8"?>
+<paxml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.paxml.se/2.0/paxml.xsd">
+  <header>
+    <version>2.0</version>
+    <datum>${ymd(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}:00</datum>
+    <programnamn>Kennova</programnamn>${co.org?`\n    <foretagorgnr>${xe(co.org)}</foretagorgnr>`:''}${co.name?`\n    <foretagnamn>${xe(co.name)}</foretagnamn>`:''}
+  </header>
+  <tidtransaktioner>
+${tid.join('\n')}
+  </tidtransaktioner>
+  <lonetransaktioner>
+${lon.join('\n')}
+  </lonetransaktioner>
+</paxml>
+`}
+$('x-pay').addEventListener('click',()=>{const[f,t]=xRange();saveFile(`Loneunderlag_Fortnox_${f}_${t}.xml`,paxml())});
+$('f-fx').addEventListener('submit',e=>{e.preventDefault();store.put('settings','fortnox',{arb:$('fx-arb').value.trim()||'ARB',mil:$('fx-mil').value.trim()||'MIL_FRI',utl:$('fx-utl').value.trim()||'UTLÄGG',art:$('fx-art').value.trim()});toast('Inställningarna sparades')});
+$('x-inv').addEventListener('click',()=>{const[,t]=xRange();const inv=invItems().filter(i=>!ui.xSel.size||ui.xSel.has(i.p.id));const rows=[['Kundnummer','Kundnamn','Projekt (er referens)','Artikelnummer','Benämning','Antal','Enhet','À-pris','Moms %','Datum']];const a=fx().art;
+  for(const i of inv){const c=S.customers[i.p.customerId]||{};for(const r of i.rows)rows.push([c.fnr||'',c.name||'',i.p.name,r.unit==='h'?a:'',r.text,r.qty,r.unit==='h'?'tim':r.unit,r.price,25,r.date])}
+  saveFile(`Fakturaunderlag_till_${t}.csv`,toCsv(rows))});
+$('x-mark').addEventListener('click',async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Bekräfta: markera som fakturerat';return}b.dataset.sure='';b.textContent='Markera valda som fakturerade';
+  let n=0;const items=invItems().filter(i=>ui.xSel.has(i.p.id));ui.xSel.clear();
+  for(const i of items)for(const r of i.rows){n++;if(r.src==='time')await store.patch('time',r.id,{billed:true});else await store.patch('ata',r.id,{status:'fakturerad'})}
+  render();toast(n+' rader markerade som fakturerade')});
+$('x-invlist').addEventListener('change',e=>{const id=e.target.dataset.xsel;if(!id)return;e.target.checked?ui.xSel.add(id):ui.xSel.delete(id);$('x-mark').disabled=!ui.xSel.size});
+['x-from','x-to'].forEach(i=>$(i).addEventListener('change',rExport));
+async function saveFile(name,data){
+  try{const type=/\.xml$/.test(name)?'application/xml':/\.html$/.test(name)?'text/html':'text/csv';const u=URL.createObjectURL(new Blob([data],{type:type+';charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}catch(e){}
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  if(view()!=='export')location.hash='export';
+  setTimeout(()=>{$('x-fallback').hidden=false;$('x-fb-t').textContent=name;$('x-fb').textContent=data.replace(/^\ufeff/,'');$('x-fallback').scrollIntoView({block:'start'})},60);
+}
+$('x-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('x-fb').textContent);toast('Kopierat')}catch(e){toast('Markera texten och kopiera')}});
+
+/* photos */
+const PH={t:()=>ui.tPhotos,e:()=>ui.ePhotos,a:()=>ui.aPhotos};
+const PHEL={t:'t-photos',e:'te-photos',a:'at-photos'};
+function drawPhotos(el,list,key){
+  $(el).innerHTML=list.map((id,i)=>`<div class="ph">${phImg(id,'','Foto '+(i+1))}<button type="button" data-rmph="${key}:${i}" aria-label="Ta bort foto">×</button></div>`).join('')+(sb&&session?`<label class="addph">+ Foto<input type="file" accept="image/*" data-addph="${key}" multiple></label>`:list.length?'':'<span class="muted">Foton kan laddas upp när du är inloggad.</span>');
+}
+async function shrink(file){
+  try{const bm=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',.82))||file}catch(e){return file}
+}
+document.addEventListener('change',async e=>{const k=e.target.dataset?.addph;if(!k||!sb)return;const files=[...e.target.files];e.target.value='';
+  for(const f of files){toast('Laddar upp foto…');try{const b=await shrink(f);const ty=/^image\/(jpeg|png|webp|gif)$/.test(b.type)?b.type:'image/jpeg';const path=uid()+(ty==='image/png'?'.png':ty==='image/webp'?'.webp':ty==='image/gif'?'.gif':'.jpg');const{error}=await sb.storage.from('photos').upload(path,b,{contentType:ty});if(error)throw error;URLS[path]=URL.createObjectURL(b);PH[k]().push(path);drawPhotos(PHEL[k],PH[k](),k);toast('Fotot laddades upp')}
+    catch(err){console.error(err);toast('Kunde inte ladda upp fotot')}}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rmph]');if(!b)return;const[k,i]=b.dataset.rmph.split(':');PH[k]().splice(+i,1);drawPhotos(PHEL[k],PH[k](),k)});
+
+/* dialogs */
+const edit={};
+const open=d=>$(d).showModal();
+function custDlg(id){const c=id?S.customers[id]:{stage:'lead'};edit.cust=id||null;$('dc-title').textContent=id?'Ändra kund':'Ny kund';
+  $('c-name').value=c.name||'';$('c-contact').value=c.contact||'';$('c-phone').value=c.phone||'';$('c-email').value=c.email||'';$('c-stage').value=c.stage||'lead';$('c-addr').value=c.addr||'';$('c-pnr').value=c.pnr||'';$('c-fnr').value=c.fnr||'';$('c-value').value=c.value||'';$('c-follow').value=c.follow||'';$('c-noteF').value=c.note||'';
+  const ps=id?arr('projects').filter(p=>p.customerId===id):[];$('c-projs').textContent=ps.length?'Projekt: '+ps.map(p=>p.name).join(', '):'';
+  $('c-del').hidden=!id;open('d-cust')}
+function projDlg(id){const p=id?S.projects[id]:{status:'pågår',rate:650,kmRate:25};edit.proj=id||null;$('dp-title').textContent=id?'Ändra projekt':'Nytt projekt';
+  $('pr-name').value=p.name||'';$('pr-cust').value=p.customerId||'';$('pr-addr').value=p.address||'';$('pr-budget').value=p.budgetHours||'';$('pr-rate').value=p.rate??'';$('pr-km').value=p.kmRate??'';$('pr-status').value=p.status||'pågår';
+  $('pr-del').hidden=!id;open('d-proj')}
+function ataDlg(id,pid){const a=id?S.ata[id]:{status:'väntar',date:today(),projectId:pid};edit.ata=id||null;$('da-title').textContent=id?'Ändra ÄTA':'Ny ÄTA';
+  if(a.projectId)$('at-proj').value=a.projectId;$('at-title').value=a.title||'';$('at-amount').value=a.amount||'';$('at-date').value=a.date||today();$('at-status').value=a.status||'väntar';
+  $('at-status').disabled=!isAdmin();ui.aPhotos=[...(a.photos||[])];drawPhotos('at-photos',ui.aPhotos,'a');
+  $('at-del').hidden=!id;open('d-ata')}
+function staffDlg(id){const s=id?S.staff[id]:{};edit.staff=id||null;$('ds-title').textContent=id?'Ändra person':'Ny person';$('st-name').value=s.name||'';$('st-role').value=s.role||'';$('st-nr').value=s.nr||'';
+  $('st-email').value=s.email||'';$('st-access').value=s.access||'anställd';$('st-del').hidden=!id||id===myStaff();open('d-staff')}
+function timeDlg(id){const t=S.time[id];edit.time=id;$('te-date').value=t.date;$('te-qty').value=t.qty;$('te-proj').value=t.projectId;$('te-note').value=t.note||'';ui.ePhotos=[...(t.photos||[])];drawPhotos('te-photos',ui.ePhotos,'e');open('d-time')}
+function coDlg(){const c=company();$('co-name').value=c.name||'';$('co-org').value=c.org||'';$('co-bg').value=c.bg||'';$('co-addr').value=c.addr||'';$('co-phone').value=c.phone||'';$('co-email').value=c.email||'';$('co-fskatt').checked=!!c.fskatt;open('d-co')}
+
+$('f-cust').addEventListener('submit',()=>{const id=edit.cust||uid(),o=S.customers[id]||{created:new Date().toISOString()};
+  store.put('customers',id,{...o,name:$('c-name').value.trim(),contact:$('c-contact').value.trim(),phone:$('c-phone').value.trim(),email:$('c-email').value.trim(),stage:$('c-stage').value,addr:$('c-addr').value.trim(),pnr:$('c-pnr').value.trim(),fnr:$('c-fnr').value.trim(),value:+$('c-value').value||0,follow:$('c-follow').value,note:$('c-noteF').value});toast('Kunden sparades')});
+$('f-proj').addEventListener('submit',()=>{const id=edit.proj||uid(),o=S.projects[id]||{created:new Date().toISOString()};
+  store.put('projects',id,{...o,name:$('pr-name').value.trim(),customerId:$('pr-cust').value,address:$('pr-addr').value.trim(),budgetHours:+$('pr-budget').value||0,rate:+$('pr-rate').value||0,kmRate:+$('pr-km').value||0,status:$('pr-status').value});toast('Projektet sparades')});
+$('f-ata').addEventListener('submit',()=>{const id=edit.ata||uid(),o=S.ata[id]||{created:new Date().toISOString(),by:myStaff()||''};
+  store.put('ata',id,{...o,projectId:$('at-proj').value,title:$('at-title').value.trim(),amount:+$('at-amount').value||0,date:$('at-date').value,status:isAdmin()?$('at-status').value:(o.status||'väntar'),photos:[...ui.aPhotos]});toast('ÄTA sparades')});
+$('f-staff').addEventListener('submit',()=>{const id=edit.staff||uid(),o=S.staff[id]||{created:new Date().toISOString()};
+  store.put('staff',id,{...o,name:$('st-name').value.trim(),role:$('st-role').value.trim(),nr:$('st-nr').value.trim(),email:$('st-email').value.trim().toLowerCase(),access:(edit.staff===myStaff()&&isAdmin())?'admin':$('st-access').value});toast('Personen sparades')});
+$('f-time').addEventListener('submit',()=>{store.patch('time',edit.time,{date:$('te-date').value,qty:+$('te-qty').value||0,projectId:$('te-proj').value,note:$('te-note').value.trim(),photos:[...ui.ePhotos]});toast('Raden ändrades')});
+$('f-co').addEventListener('submit',()=>{store.put('settings','company',{name:$('co-name').value.trim(),org:$('co-org').value.trim(),bg:$('co-bg').value.trim(),addr:$('co-addr').value.trim(),phone:$('co-phone').value.trim(),email:$('co-email').value.trim(),fskatt:$('co-fskatt').checked});toast('Företagsuppgifterna sparades')});
+
+function delBtn(btn,dlg,fn){$(btn).addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.sure){fn();$(dlg).close();toast('Borttaget')}else{b.dataset.sure='1';b.textContent='Klicka igen för att ta bort'}})}
+delBtn('c-del','d-cust',()=>store.del('customers',edit.cust));
+delBtn('pr-del','d-proj',()=>{store.del('projects',edit.proj);ui.proj=null});
+delBtn('at-del','d-ata',()=>store.del('ata',edit.ata));
+delBtn('st-del','d-staff',()=>store.del('staff',edit.staff));
+delBtn('te-del','d-time',()=>store.del('time',edit.time));
+delBtn('q-del','d-quote',()=>store.del('quotes',qE.id));
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>d.querySelectorAll('.del').forEach(b=>{b.dataset.sure='';b.textContent='Ta bort'})));
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+
+/* time form */
+$('tform').addEventListener('submit',e=>{e.preventDefault();
+  if(!$('t-proj').value){toast(isAdmin()?'Skapa ett projekt först':'Det finns inga pågående projekt');return}
+  const sid=isAdmin()?$('t-staff').value:myStaff();
+  if(!sid){toast('Lägg till en person under Personal först');return}
+  const kind=document.querySelector('[name=t-kind]:checked').value;
+  store.put('time',uid(),{date:$('t-date').value,projectId:$('t-proj').value,staffId:sid,kind,qty:+$('t-qty').value||0,note:$('t-note').value.trim(),photos:[...ui.tPhotos],paidBy:kind==='material'&&$('t-own').checked?'egen':'',billed:false,created:new Date().toISOString()});
+  $('t-qty').value='';$('t-note').value='';$('t-own').checked=false;ui.tPhotos=[];ui.week=monday(parse($('t-date').value));render();toast('Raden sparades')});
+document.querySelectorAll('[name=t-kind]').forEach(r=>r.addEventListener('change',rTid));
+$('w-prev').addEventListener('click',()=>{ui.week=addDays(ui.week,-7);rTid()});
+$('w-next').addEventListener('click',()=>{ui.week=addDays(ui.week,7);rTid()});
+$('w-now').addEventListener('click',()=>{ui.week=monday(new Date());rTid()});
+$('w-staff').addEventListener('change',rTid);
+
+
+/* clicks */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-open],[data-edit-cust],[data-edit-proj],[data-edit-ata],[data-edit-staff],[data-edit-time],[data-edit-quote],[data-qst],#pd-back,#pd-bill,#pd-ata');if(!t)return;
+  if(t.dataset.open){e.preventDefault();ui.proj=t.dataset.open;if(location.hash!=='#projekt')location.hash='projekt';else render();scrollTo(0,0)}
+  else if(t.dataset.editCust)custDlg(t.dataset.editCust);
+  else if(t.dataset.editProj)projDlg(t.dataset.editProj);
+  else if(t.dataset.editAta)ataDlg(t.dataset.editAta);
+  else if(t.dataset.editStaff)staffDlg(t.dataset.editStaff);
+  else if(t.dataset.editTime)timeDlg(t.dataset.editTime);
+  else if(t.dataset.editQuote)quoteDlg(t.dataset.editQuote);
+  else if(t.dataset.qst)setQStatus(t.dataset.q,t.dataset.qst);
+  else if(t.id==='pd-back'){ui.proj=null;render()}
+  else if(t.id==='pd-ata')ataDlg(null,ui.proj);
+  else if(t.id==='pd-bill'){
+    if(!t.dataset.sure){t.dataset.sure='1';t.textContent='Bekräfta: allt ofakturerat blir fakturerat';return}
+    billProject(ui.proj)}
+});
+async function billProject(pid){
+  const ts=arr('time').filter(t=>t.projectId===pid&&!t.billed),as=arr('ata').filter(a=>a.projectId===pid&&a.status==='godkänd');
+  for(const t of ts)await store.patch('time',t.id,{billed:true});
+  for(const a of as)await store.patch('ata',a.id,{status:'fakturerad'});
+  toast(`${ts.length+as.length} rader markerade som fakturerade`)}
+$('p-new').addEventListener('click',()=>projDlg());
+$('a-new').addEventListener('click',()=>ataDlg());
+$('c-new').addEventListener('click',()=>custDlg());
+$('s-new').addEventListener('click',()=>staffDlg());
+$('q-new').addEventListener('click',()=>quoteDlg());
+$('co-edit').addEventListener('click',coDlg);
+$('p-filter').addEventListener('change',rProj);
+$('c-search').addEventListener('input',rKund);
+addEventListener('hashchange',()=>{if(view()!=='projekt')ui.proj=null;render()});
+
+
+/* login */
+$('f-login').addEventListener('submit',async e=>{e.preventDefault();const em=$('li-email').value.trim().toLowerCase();if(!sb)return;$('li-send').disabled=true;
+  const{error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});$('li-send').disabled=false;
+  if(error){toast(/rate/i.test(error.message)?'För många försök, vänta en stund':'Kunde inte skicka koden');return}
+  ui.email=em;$('f-login').hidden=true;$('f-code').hidden=false;$('li-sent').textContent='Vi har skickat en kod till '+em+'. Skriv in den här, eller klicka på länken i mejlet.';$('li-code').focus()});
+$('f-code').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.auth.verifyOtp({email:ui.email,token:$('li-code').value.trim(),type:'email'});if(error)toast('Fel kod, eller så har den gått ut')});
+$('li-back').addEventListener('click',()=>{$('f-code').hidden=true;$('f-login').hidden=false});
+$('logout').addEventListener('click',async()=>{if(sb)await sb.auth.signOut();location.hash='';location.reload()});
+$('f-setup').addEventListener('submit',async e=>{e.preventDefault();const id=uid();
+  await store.put('staff',id,{name:$('su-name').value.trim(),email:ui.email.toLowerCase(),access:'admin',role:'Ägare',created:new Date().toISOString()});
+  const co=$('su-co').value.trim();if(co)await store.put('settings','company',{name:co});ui.noAdmin=false;location.hash='personal';render()});
+
+/* data */
+async function loadAll(){
+  const o={};for(const c of COLS)o[c]={};let from=0;
+  while(true){const{data,error}=await sb.from('docs').select('col,id,data').order('col').order('id').range(from,from+999);if(error)throw error;
+    for(const r of data){if(o[r.col])o[r.col][r.id]=r.data}if(data.length<1000)break;from+=1000}
+  for(const c of COLS)S[c]=o[c];
+}
+let chan=null;
+async function start(){
+  ui.email=String(session.user.email||'').toLowerCase();
+  try{const r=await sb.rpc('kn_no_admin_yet');ui.noAdmin=r.data===true;await loadAll();loaded=1;ui.ready=true;note('')}catch(e){console.error(e);ui.ready=true;note('Kunde inte läsa data. Kontrollera nätet och ladda om sidan.')}
+  render();
+  if(!chan)chan=sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
+    const r=p.new&&p.new.col?p.new:p.old;if(!r||!S[r.col])return;
+    if(p.eventType==='DELETE')delete S[r.col][r.id];else S[r.col][r.id]=p.new.data;
+    clearTimeout(start.t);start.t=setTimeout(render,60)}).subscribe();
+}
+render();
+if(!sb){ui.ready=true;note('Appen är inte kopplad till någon databas än. Fyll i config.js enligt guiden. Det du gör nu sparas inte.');render()}
+else{
+  sb.auth.getSession().then(({data})=>{session=data.session;if(session)start();else{ui.ready=true;render()}});
+  sb.auth.onAuthStateChange((ev,s)=>{const was=session;session=s;if(s&&!was)start();if(!s&&was){location.reload()}});
+  addEventListener('online',()=>{if(session)loadAll().then(render).catch(()=>{})});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)loadAll().then(render).catch(()=>{})});
+}
+}
+</script>
+</body>
+</html>
