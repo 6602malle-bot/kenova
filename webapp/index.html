@@ -679,6 +679,8 @@ $('py-type').addEventListener('change',()=>{if($('py-type').value==='man'&&+$('p
 
 /* språk */
 for(const id of['lang','lang2']){$(id).value=window.KN_LANG||'sv';$(id).addEventListener('change',e=>window.knSetLang(e.target.value))}
+// Språket sparas också på användaren, så att mejlet med inloggningskoden kommer på rätt språk.
+function syncLang(s){const l=window.KN_LANG||'sv';if(sb&&s&&s.user&&s.user.user_metadata?.lang!==l)sb.auth.updateUser({data:{lang:l}}).catch(()=>{})}
 /* säkerhetskopia */
 $('b-dl').addEventListener('click',async()=>{const b=$('b-dl');b.disabled=true;
   try{if(sb)await loadAll();const n=COLS.reduce((x,c)=>x+Object.keys(S[c]).length,0),d=new Date();
@@ -1074,7 +1076,7 @@ addEventListener('hashchange',()=>{if(view()!=='projekt')ui.proj=null;render()})
 
 /* login */
 $('f-login').addEventListener('submit',async e=>{e.preventDefault();const em=$('li-email').value.trim().toLowerCase();if(!sb)return;$('li-send').disabled=true;
-  const{error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});$('li-send').disabled=false;
+  const{error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname,data:{lang:window.KN_LANG||'sv'}}});$('li-send').disabled=false;
   if(error){toast(/rate/i.test(error.message)?'För många försök, vänta en stund':'Kunde inte skicka koden: '+error.message);console.error(error);return}
   ui.email=em;$('f-login').hidden=true;$('f-code').hidden=false;$('li-sent').textContent='Vi har skickat en kod till '+em+'. Skriv in den här, eller klicka på länken i mejlet.';$('li-code').focus()});
 $('f-code').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.auth.verifyOtp({email:ui.email,token:$('li-code').value.trim(),type:'email'});if(error)toast('Fel kod, eller så har den gått ut')});
@@ -1108,8 +1110,8 @@ async function start(){
 render();
 if(!sb){ui.ready=true;note('Appen är inte kopplad till någon databas än. Fyll i config.js enligt guiden. Det du gör nu sparas inte.');render()}
 else{
-  sb.auth.getSession().then(({data})=>{session=data.session;if(session)start();else{ui.ready=true;render()}});
-  sb.auth.onAuthStateChange((ev,s)=>{const was=session;session=s;if(s&&!was)start();if(!s&&was){location.reload()}});
+  sb.auth.getSession().then(({data})=>{session=data.session;syncLang(session);if(session)start();else{ui.ready=true;render()}});
+  sb.auth.onAuthStateChange((ev,s)=>{const was=session;session=s;syncLang(s);if(s&&!was)start();if(!s&&was){location.reload()}});
   addEventListener('online',()=>{if(session)loadAll().then(render).catch(()=>{})});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)loadAll().then(render).catch(()=>{})});
 }
