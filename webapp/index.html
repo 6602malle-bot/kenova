@@ -46,6 +46,7 @@ header{background:var(--dark);color:#f4f2ee;position:sticky;top:0;z-index:5}
 main{max-width:1240px;margin:0 auto;padding:24px max(3vw,16px) 60px}
 .head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
 .head p{margin:4px 0 0;color:var(--soft)}
+.head p a{color:var(--acc2);font-weight:600}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;text-decoration:none}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.p:hover{background:#e84a10}
@@ -348,10 +349,12 @@ pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max
 <dialog id="d-cust"><form method="dialog" id="f-cust">
   <h2 id="dc-title">Kund</h2>
   <label>Namn eller företag<input id="c-name" required></label>
-  <div class="row2"><label>Kontaktperson<input id="c-contact"></label><label>Telefon<input id="c-phone" type="tel"></label></div>
+  <div class="row2"><label>Huvudkontakt<input id="c-contact"></label><label>Telefon<input id="c-phone" type="tel"></label></div>
   <div class="row2"><label>E-post<input id="c-email" type="email"></label><label>Steg<select id="c-stage"><option value="lead">Lead</option><option value="offert">Offert skickad</option><option value="kund">Kund</option><option value="vilande">Vilande</option></select></label></div>
   <div class="row2"><label>Adress<input id="c-addr"></label><label>Person- eller orgnr<input id="c-pnr"></label></div>
   <label>Kundnummer i Fortnox<input id="c-fnr"></label>
+  <div><span class="lbl">Fler kontaktpersoner</span><div id="c-contacts" style="display:grid;gap:8px;margin-top:5px"></div>
+    <button type="button" class="btn sm" id="c-addct" style="margin-top:8px">+ Lägg till kontaktperson</button></div>
   <div class="row2"><label>Värde på affären (kr)<input id="c-value" type="number" min="0" step="1000"></label><label>Följ upp<input id="c-follow" type="date"></label></div>
   <label>Anteckning<textarea id="c-noteF"></textarea></label>
   <div id="c-projs" class="muted"></div>
@@ -362,6 +365,7 @@ pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max
   <h2 id="dp-title">Projekt</h2>
   <label>Projektnamn<input id="pr-name" required></label>
   <label>Kund<select id="pr-cust"></select></label>
+  <div class="row2"><label>Projektledare<select id="pr-pm"></select></label><label>Kontaktperson hos kunden<select id="pr-ct"></select></label></div>
   <label>Adress<input id="pr-addr"></label>
   <div><span class="lbl">Vilka får jobba här?</span><div id="pr-staff" style="display:flex;flex-wrap:wrap;gap:0 18px"></div><small class="muted">Kryssa inga för att alla ska kunna rapportera på projektet.</small></div>
   <div><span class="lbl">Hus (valfritt)</span><div id="pr-houses" style="display:grid;gap:8px;margin-top:5px"></div>
@@ -504,6 +508,10 @@ function projStats(pid){
   return{h,km,mat,unb,ata,total:unb+ata}
 }
 const canWork=(p,sid)=>!(p.staffIds||[]).length||(p.staffIds||[]).includes(sid);
+const contactsOf=cid=>{const c=S.customers[cid];if(!c)return[];const out=[];if(c.contact||c.phone||c.email)out.push({id:'main',name:c.contact||c.name,role:'Huvudkontakt',phone:c.phone||'',email:c.email||''});return out.concat((c.contacts||[]).filter(x=>x.name))};
+const projContact=p=>(p.customerId&&isAdmin()&&contactsOf(p.customerId).find(x=>x.id===p.contactId))||p.contact||null;
+const ctLine=x=>x?`${esc(x.name)}${x.role?' ('+esc(x.role)+')':''}${x.phone?` · <a href="tel:${esc(x.phone.replace(/[^+0-9]/g,''))}">${esc(x.phone)}</a>`:''}${x.email?` · <a href="mailto:${esc(x.email)}">${esc(x.email)}</a>`:''}`:'';
+function ctSel(cur){const el=$('pr-ct'),cs=contactsOf($('pr-cust').value);el.innerHTML='<option value="">Ingen vald</option>'+cs.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${x.role?' · '+esc(x.role):''}</option>`).join('');el.value=cs.some(x=>x.id===cur)?cur:''}
 const houses=pid=>S.projects[pid]?.houses||[];
 const hName=(pid,hid)=>houses(pid).find(h=>h.id===hid)?.name||'';
 const canHouse=(h,sid)=>!(h.staffIds||[]).length||(h.staffIds||[]).includes(sid);
@@ -531,7 +539,7 @@ function fillSelects(){
   opts('w-staff',staff,null,'Alla');
   opts('at-proj',isAdmin()?allP:projs);opts('te-proj',allP);
   houseSel('t-proj','t-house',null,wsid);
-  opts('pr-cust',custs,null,'Ingen kund');
+  opts('pr-cust',custs,null,'Ingen kund');opts('pr-pm',staff,null,'Ingen projektledare');
   opts('q-cust',custs,null,'Välj kund');
   opts('r-proj',allP,null,'Alla projekt');opts('r-staff',staff,null,'Alla personer');
 }
@@ -610,7 +618,7 @@ function rProj(){
   $('p-sub').textContent=A?'Budget mot utfall för varje jobb.':'Pågående jobb och adresser.';
   const f=$('p-filter').value;
   const ps=arr('projects').filter(p=>(!f||p.status===f)&&(A||canProj(p,myStaff()))).sort(byName);
-  $('p-list').innerHTML=ps.length?ps.map(p=>{const s=projStats(p.id),b=+p.budgetHours||0,pc=b?Math.min(100,s.h/b*100):0;return`<div class="item"><div class="main"><b>${esc(p.name)}</b><small>${A?esc(cName(p.customerId)||'Ingen kund')+(p.address?' · ':''):''}${esc(p.address||'')}</small>${A?`<div class="meter" style="max-width:360px"><i class="${b&&s.h>b?'over':''}" style="width:${pc}%"></i></div>`:''}</div>${A?`<span class="num">${hrs(s.h)} av ${b?hrs(b):'–'}</span>`:''}${A&&s.total?`<span class="tag a">${kr(s.total)} att fakturera</span>`:''}<button class="btn sm" data-open="${esc(p.id)}">Öppna</button></div>`}).join(''):emptyMsg(A?'Inga projekt här. Skapa ett med knappen ovan eller från en offert.':'Inga projekt här.');
+  $('p-list').innerHTML=ps.length?ps.map(p=>{const s=projStats(p.id),b=+p.budgetHours||0,pc=b?Math.min(100,s.h/b*100):0;return`<div class="item"><div class="main"><b>${esc(p.name)}</b><small>${A?esc(cName(p.customerId)||'Ingen kund')+(p.address?' · ':''):''}${esc(p.address||'')}${p.pmId?' · PL: '+esc(sName(p.pmId)):''}</small>${A?`<div class="meter" style="max-width:360px"><i class="${b&&s.h>b?'over':''}" style="width:${pc}%"></i></div>`:''}</div>${A?`<span class="num">${hrs(s.h)} av ${b?hrs(b):'–'}</span>`:''}${A&&s.total?`<span class="tag a">${kr(s.total)} att fakturera</span>`:''}<button class="btn sm" data-open="${esc(p.id)}">Öppna</button></div>`}).join(''):emptyMsg(A?'Inga projekt här. Skapa ett med knappen ovan eller från en offert.':'Inga projekt här.');
 }
 function rProjDetail(id){
   const p=S.projects[id],s=projStats(id),b=+p.budgetHours||0,A=isAdmin();
@@ -620,7 +628,7 @@ function rProjDetail(id){
   const atas=arr('ata').filter(a=>a.projectId===id);
   const q=p.quoteId&&S.quotes[p.quoteId];
   $('p-detail').innerHTML=`
-  <div class="head"><div><button class="btn sm ghost" id="pd-back">‹ Alla projekt</button><h1 style="margin-top:6px">${esc(p.name)}</h1><p>${A?esc(cName(p.customerId)||'Ingen kund')+' · ':''}${esc(p.address||'')}${p.address?' · ':''}${p.status==='klart'?'Avslutat':'Pågår'}${A&&q?' · från offert '+esc(q.number):''}</p></div>
+  <div class="head"><div><button class="btn sm ghost" id="pd-back">‹ Alla projekt</button><h1 style="margin-top:6px">${esc(p.name)}</h1><p>${A?esc(cName(p.customerId)||'Ingen kund')+' · ':''}${esc(p.address||'')}${p.address?' · ':''}${p.status==='klart'?'Avslutat':'Pågår'}${A&&q?' · från offert '+esc(q.number):''}</p>${p.pmId||projContact(p)?`<p style="margin-top:2px">${p.pmId?'Projektledare: <b>'+esc(sName(p.pmId))+'</b>'+(S.staff[p.pmId]?.email&&A?'':''):''}${p.pmId&&projContact(p)?' · ':''}${projContact(p)?'Kontakt hos kunden: '+ctLine(projContact(p)):''}</p>`:''}</div>
   ${A?`<div class="split"><button class="btn" data-edit-proj="${esc(id)}">Ändra projekt</button><button class="btn p" id="pd-bill" ${s.total?'':'disabled'}>Markera som fakturerat</button></div>`:''}</div>
   ${A?`<div class="grid k4">
     <div class="card kpi hot"><b>${kr(s.total)}</b><span>Att fakturera</span></div>
@@ -842,10 +850,10 @@ $('q-dl').addEventListener('click',()=>{const q={...readQ()};if(!q.number)q.numb
 const STAGES=[['lead','Lead'],['offert','Offert skickad'],['kund','Kund'],['vilande','Vilande']];
 function rKund(){
   const q=$('c-search').value.trim().toLowerCase();
-  const cs=arr('customers').filter(c=>!q||[c.name,c.contact,c.email,c.phone].join(' ').toLowerCase().includes(q));
+  const cs=arr('customers').filter(c=>!q||[c.name,c.contact,c.email,c.phone,...(c.contacts||[]).flatMap(x=>[x.name,x.phone,x.email])].join(' ').toLowerCase().includes(q));
   const td=today();
   $('c-pipe').innerHTML=STAGES.map(([k,l])=>{const list=cs.filter(c=>(c.stage||'lead')===k).sort((a,b)=>(a.follow||'9').localeCompare(b.follow||'9'));const v=list.reduce((x,c)=>x+(+c.value||0),0);
-    return`<div class="col4"><h3>${l}<span>${list.length}${v?' · '+kr(v):''}</span></h3>${list.map(c=>{const np=arr('projects').filter(p=>p.customerId===c.id).length,nq=arr('quotes').filter(x=>x.customerId===c.id).length;return`<button class="cc" data-edit-cust="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc(c.contact||'')}${c.phone?' · '+esc(c.phone):''}</small>${c.value?`<small class="num" style="color:var(--ink)">${kr(c.value)}</small>`:''}${c.follow?`<small style="${c.follow<=td?'color:var(--acc2);font-weight:600':''}">Följ upp ${esc(c.follow)}</small>`:''}${np||nq?`<small>${nq?nq+(nq>1?' offerter':' offert'):''}${np&&nq?' · ':''}${np?np+' projekt':''}</small>`:''}</button>`}).join('')||'<div class="empty" style="padding:10px">Tomt</div>'}</div>`}).join('');
+    return`<div class="col4"><h3>${l}<span>${list.length}${v?' · '+kr(v):''}</span></h3>${list.map(c=>{const np=arr('projects').filter(p=>p.customerId===c.id).length,nq=arr('quotes').filter(x=>x.customerId===c.id).length;return`<button class="cc" data-edit-cust="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc(c.contact||'')}${c.phone?' · '+esc(c.phone):''}${(c.contacts||[]).length?' · +'+c.contacts.length+' kontakter':''}</small>${c.value?`<small class="num" style="color:var(--ink)">${kr(c.value)}</small>`:''}${c.follow?`<small style="${c.follow<=td?'color:var(--acc2);font-weight:600':''}">Följ upp ${esc(c.follow)}</small>`:''}${np||nq?`<small>${nq?nq+(nq>1?' offerter':' offert'):''}${np&&nq?' · ':''}${np?np+' projekt':''}</small>`:''}</button>`}).join('')||'<div class="empty" style="padding:10px">Tomt</div>'}</div>`}).join('');
 }
 
 /* staff */
@@ -956,9 +964,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rmph]');if
 const edit={};
 const open=d=>$(d).showModal();
 function custDlg(id){const c=id?S.customers[id]:{stage:'lead'};edit.cust=id||null;$('dc-title').textContent=id?'Ändra kund':'Ny kund';
-  $('c-name').value=c.name||'';$('c-contact').value=c.contact||'';$('c-phone').value=c.phone||'';$('c-email').value=c.email||'';$('c-stage').value=c.stage||'lead';$('c-addr').value=c.addr||'';$('c-pnr').value=c.pnr||'';$('c-fnr').value=c.fnr||'';$('c-value').value=c.value||'';$('c-follow').value=c.follow||'';$('c-noteF').value=c.note||'';
+  $('c-name').value=c.name||'';$('c-contact').value=c.contact||'';$('c-phone').value=c.phone||'';$('c-email').value=c.email||'';$('c-stage').value=c.stage||'lead';$('c-addr').value=c.addr||'';$('c-pnr').value=c.pnr||'';$('c-fnr').value=c.fnr||'';$('c-value').value=c.value||'';$('c-follow').value=c.follow||'';$('c-noteF').value=c.note||'';ui.cts=JSON.parse(JSON.stringify(c.contacts||[]));drawCts();
   const ps=id?arr('projects').filter(p=>p.customerId===id):[];$('c-projs').textContent=ps.length?'Projekt: '+ps.map(p=>p.name).join(', '):'';
   $('c-del').hidden=!id;open('d-cust')}
+function drawCts(){$('c-contacts').innerHTML=ui.cts.map((x,i)=>`<div class="hrow" data-ci="${i}"><div class="split"><input data-cf="name" value="${esc(x.name||'')}" placeholder="Namn" aria-label="Namn"><input data-cf="role" value="${esc(x.role||'')}" placeholder="Roll, t.ex. platschef" aria-label="Roll"><button type="button" class="btn sm ghost" data-cdel>Ta bort</button></div>
+  <div class="split" style="margin-top:6px"><input data-cf="phone" type="tel" value="${esc(x.phone||'')}" placeholder="Telefon" aria-label="Telefon"><input data-cf="email" type="email" value="${esc(x.email||'')}" placeholder="E-post" aria-label="E-post"></div></div>`).join('')}
+$('c-addct').addEventListener('click',()=>{ui.cts.push({id:uid(),name:'',role:'',phone:'',email:''});drawCts();$('c-contacts').lastElementChild.querySelector('input').focus()});
+$('c-contacts').addEventListener('input',e=>{const r=e.target.closest('[data-ci]');if(r&&e.target.dataset.cf)ui.cts[+r.dataset.ci][e.target.dataset.cf]=e.target.value});
+$('c-contacts').addEventListener('click',e=>{if(!e.target.matches('[data-cdel]'))return;ui.cts.splice(+e.target.closest('[data-ci]').dataset.ci,1);drawCts()});
+$('pr-cust').addEventListener('change',()=>ctSel($('pr-ct').value));
 function drawHouses(){const st=arr('staff').filter(x=>x.access!=='inaktiv').sort(byName);
   $('pr-houses').innerHTML=ui.prH.map((h,i)=>`<div class="hrow" data-hi="${i}"><div class="split"><input data-hn value="${esc(h.name)}" placeholder="Till exempel Hus A" aria-label="Husets namn"><input data-hb type="number" min="0" step="1" value="${h.budgetHours||''}" placeholder="Budget h" aria-label="Budget i timmar för huset" style="width:110px;flex:none"><button type="button" class="btn sm ghost" data-hdel aria-label="Ta bort huset">Ta bort</button></div>
     <div style="display:flex;flex-wrap:wrap;gap:0 16px">${st.map(x=>`<label class="chk"><input type="checkbox" data-hs="${esc(x.id)}"${(h.staffIds||[]).includes(x.id)?' checked':''}> ${esc(x.name)}</label>`).join('')}</div></div>`).join('')}
@@ -969,7 +983,7 @@ $('pr-houses').addEventListener('input',e=>{const r=e.target.closest('[data-hi]'
   else if(e.target.dataset.hs){const set=new Set(h.staffIds||[]);e.target.checked?set.add(e.target.dataset.hs):set.delete(e.target.dataset.hs);h.staffIds=[...set]}});
 $('pr-houses').addEventListener('click',e=>{if(!e.target.matches('[data-hdel]'))return;ui.prH.splice(+e.target.closest('[data-hi]').dataset.hi,1);drawHouses()});
 function projDlg(id){const p=id?S.projects[id]:{status:'pågår',rate:650,kmRate:25};edit.proj=id||null;$('dp-title').textContent=id?'Ändra projekt':'Nytt projekt';
-  $('pr-name').value=p.name||'';$('pr-cust').value=p.customerId||'';$('pr-addr').value=p.address||'';$('pr-budget').value=p.budgetHours||'';$('pr-rate').value=p.rate??'';$('pr-km').value=p.kmRate??'';$('pr-status').value=p.status||'pågår';ui.prH=JSON.parse(JSON.stringify(p.houses||[]));drawHouses();
+  $('pr-name').value=p.name||'';$('pr-cust').value=p.customerId||'';$('pr-pm').value=p.pmId||'';ctSel(p.contactId||'');$('pr-addr').value=p.address||'';$('pr-budget').value=p.budgetHours||'';$('pr-rate').value=p.rate??'';$('pr-km').value=p.kmRate??'';$('pr-status').value=p.status||'pågår';ui.prH=JSON.parse(JSON.stringify(p.houses||[]));drawHouses();
   $('pr-staff').innerHTML=arr('staff').filter(x=>x.access!=='inaktiv').sort(byName).map(x=>`<label class="chk"><input type="checkbox" value="${esc(x.id)}"${(p.staffIds||[]).includes(x.id)?' checked':''}> ${esc(x.name)}</label>`).join('')||'<span class="muted">Lägg till personal först.</span>';
   $('pr-del').hidden=!id;open('d-proj')}
 function ataDlg(id,pid){const a=id?S.ata[id]:{status:'väntar',date:today(),projectId:pid};edit.ata=id||null;$('da-title').textContent=id?'Ändra ÄTA':'Ny ÄTA';
@@ -982,9 +996,9 @@ function timeDlg(id){const t=S.time[id];edit.time=id;$('te-date').value=t.date;$
 function coDlg(){const c=company();$('co-name').value=c.name||'';$('co-org').value=c.org||'';$('co-bg').value=c.bg||'';$('co-addr').value=c.addr||'';$('co-phone').value=c.phone||'';$('co-email').value=c.email||'';$('co-fskatt').checked=!!c.fskatt;open('d-co')}
 
 $('f-cust').addEventListener('submit',()=>{const id=edit.cust||uid(),o=S.customers[id]||{created:new Date().toISOString()};
-  store.put('customers',id,{...o,name:$('c-name').value.trim(),contact:$('c-contact').value.trim(),phone:$('c-phone').value.trim(),email:$('c-email').value.trim(),stage:$('c-stage').value,addr:$('c-addr').value.trim(),pnr:$('c-pnr').value.trim(),fnr:$('c-fnr').value.trim(),value:+$('c-value').value||0,follow:$('c-follow').value,note:$('c-noteF').value});toast('Kunden sparades')});
+  store.put('customers',id,{...o,contacts:ui.cts.filter(x=>x.name.trim()).map(x=>({id:x.id,name:x.name.trim(),role:(x.role||'').trim(),phone:(x.phone||'').trim(),email:(x.email||'').trim()})),name:$('c-name').value.trim(),contact:$('c-contact').value.trim(),phone:$('c-phone').value.trim(),email:$('c-email').value.trim(),stage:$('c-stage').value,addr:$('c-addr').value.trim(),pnr:$('c-pnr').value.trim(),fnr:$('c-fnr').value.trim(),value:+$('c-value').value||0,follow:$('c-follow').value,note:$('c-noteF').value});toast('Kunden sparades')});
 $('f-proj').addEventListener('submit',()=>{const id=edit.proj||uid(),o=S.projects[id]||{created:new Date().toISOString()};
-  store.put('projects',id,{...o,name:$('pr-name').value.trim(),customerId:$('pr-cust').value,address:$('pr-addr').value.trim(),staffIds:[...document.querySelectorAll('#pr-staff input:checked')].map(i=>i.value),houses:ui.prH.filter(h=>h.name.trim()).map(h=>({id:h.id,name:h.name.trim(),staffIds:h.staffIds||[],budgetHours:+h.budgetHours||0})),budgetHours:+$('pr-budget').value||0,rate:+$('pr-rate').value||0,kmRate:+$('pr-km').value||0,status:$('pr-status').value});toast('Projektet sparades')});
+  store.put('projects',id,{...o,name:$('pr-name').value.trim(),customerId:$('pr-cust').value,pmId:$('pr-pm').value,contactId:$('pr-ct').value,contact:(()=>{const x=contactsOf($('pr-cust').value).find(c=>c.id===$('pr-ct').value);return x?{name:x.name,role:x.role||'',phone:x.phone||'',email:x.email||''}:null})(),address:$('pr-addr').value.trim(),staffIds:[...document.querySelectorAll('#pr-staff input:checked')].map(i=>i.value),houses:ui.prH.filter(h=>h.name.trim()).map(h=>({id:h.id,name:h.name.trim(),staffIds:h.staffIds||[],budgetHours:+h.budgetHours||0})),budgetHours:+$('pr-budget').value||0,rate:+$('pr-rate').value||0,kmRate:+$('pr-km').value||0,status:$('pr-status').value});toast('Projektet sparades')});
 $('f-ata').addEventListener('submit',()=>{const id=edit.ata||uid(),o=S.ata[id]||{created:new Date().toISOString(),by:myStaff()||''};
   store.put('ata',id,{...o,projectId:$('at-proj').value,house:$('at-house').value,title:$('at-title').value.trim(),amount:+$('at-amount').value||0,date:$('at-date').value,status:isAdmin()?$('at-status').value:(o.status||'väntar'),photos:[...ui.aPhotos]});toast('ÄTA sparades')});
 $('f-staff').addEventListener('submit',()=>{const id=edit.staff||uid(),o=S.staff[id]||{created:new Date().toISOString()};
