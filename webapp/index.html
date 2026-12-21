@@ -320,6 +320,12 @@ pre.csv{background:var(--chip);border-radius:8px;padding:12px;font-size:13px;max
     <div class="card sec"><h2>Saknad tidrapportering</h2><p class="muted" style="margin:4px 0 0">Vardagar i perioden där någon har rapporterat mindre än 8 timmar.</p><div class="list" id="r-miss"></div></div>
   </section>
 
+  <section id="v-logg" hidden>
+    <div class="head"><div><h1>Logg</h1><p>Inloggningar och ändringar, de senaste 1 000 händelserna.</p></div>
+      <div class="split"><select id="lg-who" style="width:auto" aria-label="Person"></select><select id="lg-type" style="width:auto" aria-label="Typ"><option value="">Alla händelser</option><option value="login">Inloggningar</option><option value="ej_kopplad">Ej kopplade inloggningar</option><option value="change">Ändringar</option></select><button class="btn" id="lg-reload">Uppdatera</button></div></div>
+    <div class="card"><div class="list" id="lg-list"></div></div>
+  </section>
+
   <section id="v-export" hidden>
     <div class="head"><div><h1>Export</h1><p>Löneunderlag till Fortnox Lön och fakturaunderlag för Fortnox Fakturering.</p></div>
       <div class="split"><label>Från<input type="date" id="x-from"></label><label>Till<input type="date" id="x-to"></label></div></div>
@@ -550,7 +556,7 @@ function fillSelects(){
 }
 
 /* views */
-const TABS_ADMIN=[['oversikt','Översikt'],['tid','Tidrapport'],['projekt','Projekt'],['ata','ÄTA'],['offerter','Offerter'],['kunder','Kunder'],['personal','Personal'],['rapporter','Rapporter'],['export','Export']];
+const TABS_ADMIN=[['oversikt','Översikt'],['tid','Tidrapport'],['projekt','Projekt'],['ata','ÄTA'],['offerter','Offerter'],['kunder','Kunder'],['personal','Personal'],['rapporter','Rapporter'],['logg','Logg'],['export','Export']];
 const TABS_EMP=[['tid','Tidrapport'],['projekt','Projekt'],['ata','ÄTA']];
 const ALL=['login','setup','valj',...TABS_ADMIN.map(t=>t[0])];
 const tabs=()=>isAdmin()?TABS_ADMIN:TABS_EMP;
@@ -572,7 +578,7 @@ function render(){
   $('role-tag').textContent=isAdmin()?'Admin':'Anställd';$('role-tag').hidden=!me();
   $('who').hidden=!session;$('me-name').textContent=me()?.name||ui.email;
   $('t-staff-l').hidden=!isAdmin();$('w-staff').hidden=!isAdmin();
-  ({login:()=>{},setup:()=>{},valj:rPick,oversikt:rOver,tid:rTid,projekt:rProj,ata:rAta,offerter:rQuotes,kunder:rKund,personal:rPers,rapporter:rRap,export:rExport})[v]();
+  ({login:()=>{},setup:()=>{},valj:rPick,oversikt:rOver,tid:rTid,projekt:rProj,ata:rAta,offerter:rQuotes,kunder:rKund,personal:rPers,rapporter:rRap,logg:rLog,export:rExport})[v]();
 }
 const emptyMsg=m=>`<div class="empty">${m}</div>`;
 
@@ -684,7 +690,30 @@ $('py-type').addEventListener('change',()=>{if($('py-type').value==='man'&&+$('p
 /* språk */
 for(const id of['lang','lang2']){$(id).value=window.KN_LANG||'sv';$(id).addEventListener('change',e=>window.knSetLang(e.target.value))}
 // Språket sparas också på användaren, så att mejlet med inloggningskoden kommer på rätt språk.
-function syncLang(s){const l=window.KN_LANG||'sv';if(sb&&s&&s.user&&s.user.user_metadata?.lang!==l)sb.auth.updateUser({data:{lang:l}}).catch(()=>{})}
+function syncLang(s){const l=window.KN_LANG||'sv';try{if(sb&&s&&s.user&&s.user.user_metadata?.lang!==l)sb.auth.updateUser({data:{lang:l}}).catch(()=>{})}catch(e){}}
+/* logg */
+const LOGCOL={time:'tidrad',ata:'ÄTA',projects:'projekt',customers:'kund',staff:'person',quotes:'offert',settings:'inställning'};
+const LOGACT={insert:'skapade',update:'ändrade',delete:'tog bort'};
+let LOG=null,logBusy=0;
+async function loadLog(){if(!sb||logBusy)return;logBusy=1;$('lg-list').innerHTML=emptyMsg('Hämtar…');
+  const{data,error}=await sb.from('log').select('*').order('at',{ascending:false}).limit(1000);logBusy=0;
+  if(error){console.error(error);LOG=[];$('lg-list').innerHTML=emptyMsg('Loggen saknas i databasen. Kör schema.sql i Supabase igen.');return}
+  LOG=data;rLog()}
+function rLog(){
+  if(!sb){$('lg-list').innerHTML=emptyMsg('Loggen kräver att appen är kopplad till databasen.');return}
+  if(LOG===null)return loadLog();
+  const emails=[...new Set(LOG.map(l=>l.email).filter(Boolean))].sort(),byMail=e=>arr('staff').find(s=>String(s.email||'').toLowerCase()===e)?.name;
+  opts('lg-who',emails.map(e=>({id:e,label:byMail(e)||e})),null,'Alla personer');
+  const w=$('lg-who').value,t=$('lg-type').value;
+  const rows=LOG.filter(l=>(!w||l.email===w)&&(!t||(t==='change'?!!l.col:l.action===t)));
+  $('lg-list').innerHTML=rows.length?rows.slice(0,500).map(l=>{const who=byMail(l.email)||l.email||'System',when=new Date(l.at).toLocaleString(LOC,{dateStyle:'medium',timeStyle:'short'});
+    const what=l.action==='login'?'loggade in':l.action==='logout'?'loggade ut':l.action==='ej_kopplad'?'loggade in men finns inte under Personal':`${LOGACT[l.action]||l.action} ${LOGCOL[l.col]||l.col}`;
+    return`<div class="item"><div class="main"><b>${esc(who)}</b> <span>${esc(what)}</span>${l.info?`<small>${esc(l.info)}</small>`:''}</div>${l.action==='ej_kopplad'?'<span class="tag a">Ej kopplad</span>':''}<span class="muted num">${esc(when)}</span></div>`}).join(''):emptyMsg('Inga händelser.')}
+['lg-who','lg-type'].forEach(i=>$(i).addEventListener('change',rLog));
+$('lg-reload').addEventListener('click',loadLog);
+async function logEvent(action){if(!sb||!ui.email)return;const k='kn-logged-'+action+'-'+ui.email;if(action!=='logout'&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
+  try{await sb.from('log').insert({email:ui.email,action})}catch(e){}}
+
 /* säkerhetskopia */
 $('b-dl').addEventListener('click',async()=>{const b=$('b-dl');b.disabled=true;
   try{if(sb)await loadAll();const n=COLS.reduce((x,c)=>x+Object.keys(S[c]).length,0),d=new Date();
@@ -1088,7 +1117,7 @@ $('f-login').addEventListener('submit',async e=>{e.preventDefault();const em=$('
   ui.email=em;$('f-login').hidden=true;$('f-code').hidden=false;$('li-sent').textContent='Vi har skickat en kod till '+em+'. Skriv in den här, eller klicka på länken i mejlet.';$('li-code').focus()});
 $('f-code').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.auth.verifyOtp({email:ui.email,token:$('li-code').value.trim(),type:'email'});if(error)toast('Fel kod, eller så har den gått ut')});
 $('li-back').addEventListener('click',()=>{$('f-code').hidden=true;$('f-login').hidden=false});
-$('logout').addEventListener('click',async()=>{if(sb)await sb.auth.signOut();location.hash='';location.reload()});
+$('logout').addEventListener('click',async()=>{if(sb){await logEvent('logout');await sb.auth.signOut()}location.hash='';location.reload()});
 $('f-setup').addEventListener('submit',async e=>{e.preventDefault();const id=uid();
   const row={name:$('su-name').value.trim(),email:ui.email.toLowerCase(),access:'admin',role:'Ägare',created:new Date().toISOString()};
   // Vanlig insert (inte upsert): upsert kräver att raden redan syns via läsregeln, vilket den första admin inte gör än.
@@ -1109,6 +1138,7 @@ async function start(){
   ui.email=String(session.user.email||'').toLowerCase();
   try{const r=await sb.rpc('kn_no_admin_yet');if(r.error){console.error(r.error);note('Databasen saknar Kenovas tabeller: kör schema.sql i Supabase (SQL Editor). Fel: '+r.error.message)}ui.noAdmin=r.data===true;await loadAll();loaded=1;ui.ready=true;if(!r.error)note('')}catch(e){console.error(e);ui.ready=true;note('Kunde inte läsa data. Kontrollera nätet och ladda om sidan.')}
   render();
+  if(ui.ready&&!ui.noAdmin)logEvent(me()?'login':'ej_kopplad');
   if(!chan)chan=sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
     const r=p.new&&p.new.col?p.new:p.old;if(!r||!S[r.col])return;
     if(p.eventType==='DELETE')delete S[r.col][r.id];else S[r.col][r.id]=p.new.data;

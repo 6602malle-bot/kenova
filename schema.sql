@@ -127,3 +127,48 @@ create policy kn_photos_delete on storage.objects for delete to authenticated
 
 -- 6. Låter appen fråga om företaget saknar admin (för första inloggningen).
 grant execute on function public.kn_no_admin_yet() to authenticated;
+
+-- 7. Logg: inloggningar och alla ändringar. Bara admin kan läsa den.
+create table if not exists public.log (
+  id bigint generated always as identity primary key,
+  at timestamptz not null default now(),
+  email text,
+  action text not null,
+  col text,
+  doc_id text,
+  info text
+);
+create index if not exists log_at on public.log (at desc);
+alter table public.log enable row level security;
+grant select, insert on public.log to authenticated;
+
+drop policy if exists kn_log_read on public.log;
+create policy kn_log_read on public.log for select to authenticated using (public.kn_is_admin());
+
+-- Appen får bara skriva in-/utloggningar för den som själv är inloggad.
+drop policy if exists kn_log_write on public.log;
+create policy kn_log_write on public.log for insert to authenticated with check (
+  email = public.kn_email() and action in ('login', 'ej_kopplad', 'logout') and col is null
+);
+
+-- Ändringar loggas av databasen själv, så de går inte att fuska bort.
+create or replace function public.kn_log_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare d jsonb := coalesce(new.data, old.data); r text := coalesce(new.col, old.col);
+begin
+  insert into public.log (email, action, col, doc_id, info) values (
+    public.kn_email(), lower(tg_op), r, coalesce(new.id, old.id),
+    left(case
+      when r = 'time' then concat_ws(' ', d ->> 'date', d ->> 'qty', d ->> 'kind', nullif(d ->> 'note', ''),
+             case when new.data is not null and old.data is not null and (new.data ->> 'billed') is distinct from (old.data ->> 'billed') then '(fakturerad)' end)
+      when r = 'ata' then concat_ws(' ', d ->> 'title', d ->> 'amount', d ->> 'status')
+      when r = 'quotes' then concat_ws(' ', d ->> 'number', d ->> 'title', d ->> 'status')
+      when r = 'settings' then coalesce(new.id, old.id)
+      else coalesce(d ->> 'name', d ->> 'title', '')
+    end, 200));
+  return null;
+end $$;
+
+drop trigger if exists kn_log_docs on public.docs;
+create trigger kn_log_docs after insert or update or delete on public.docs
+  for each row execute function public.kn_log_change();

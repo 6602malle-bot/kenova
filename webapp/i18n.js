@@ -394,7 +394,22 @@
     ['Ta bort', 'Delete', 'Usuń'],
     ['Klicka igen för att ta bort', 'Click again to delete', 'Kliknij ponownie, aby usunąć'],
     ['Borttaget', 'Deleted', 'Usunięto'],
-    ['Vecka', 'Week', 'Tydzień']
+    ['Vecka', 'Week', 'Tydzień'],
+    ['Logg', 'Log', 'Dziennik'],
+    ['Inloggningar och ändringar, de senaste 1 000 händelserna.', 'Logins and changes, the latest 1,000 events.', 'Logowania i zmiany, ostatnie 1000 zdarzeń.'],
+    ['Alla händelser', 'All events', 'Wszystkie zdarzenia'],
+    ['Inloggningar', 'Logins', 'Logowania'],
+    ['Ej kopplade inloggningar', 'Logins not linked', 'Niepowiązane logowania'],
+    ['Ändringar', 'Changes', 'Zmiany'],
+    ['Uppdatera', 'Refresh', 'Odśwież'],
+    ['Hämtar…', 'Loading…', 'Wczytywanie…'],
+    ['Inga händelser.', 'No events.', 'Brak zdarzeń.'],
+    ['Ej kopplad', 'Not linked', 'Niepowiązany'],
+    ['loggade in', 'logged in', 'zalogował(a) się'],
+    ['loggade ut', 'logged out', 'wylogował(a) się'],
+    ['loggade in men finns inte under Personal', 'logged in but is not in Staff', 'zalogował(a) się, ale nie ma go na liście pracowników'],
+    ['Loggen saknas i databasen. Kör schema.sql i Supabase igen.', 'The log is missing from the database. Run schema.sql in Supabase again.', 'Brak dziennika w bazie. Uruchom ponownie schema.sql w Supabase.'],
+    ['Loggen kräver att appen är kopplad till databasen.', 'The log requires the app to be connected to the database.', 'Dziennik wymaga połączenia aplikacji z bazą danych.']
   ];
   const i = L === 'en' ? 1 : 2, D = new Map(T.map(r => [r[0], r[i]]));
 
@@ -450,6 +465,7 @@
     [/^Kunde inte skicka koden: /, 'Could not send the code: ', 'Nie udało się wysłać kodu: '],
     [/^Kunde inte skapa admin: /, 'Could not create admin: ', 'Nie udało się utworzyć administratora: '],
     [/^Databasen saknar Kenovas tabeller: kör schema\.sql i Supabase \(SQL Editor\)\. Fel: /, 'The database is missing Kenova’s tables: run schema.sql in Supabase (SQL Editor). Error: ', 'W bazie brakuje tabel Kenova: uruchom schema.sql w Supabase (SQL Editor). Błąd: '],
+    [/^(skapade|ändrade|tog bort) (tidrad|ÄTA|projekt|kund|person|offert|inställning)$/, (m, a, c) => ({ skapade: 'created', ändrade: 'changed', 'tog bort': 'deleted' })[a] + ' ' + ({ tidrad: 'time entry', ÄTA: 'variation', projekt: 'project', kund: 'customer', person: 'person', offert: 'quote', inställning: 'setting' })[c], (m, a, c) => ({ skapade: 'utworzył(a)', ändrade: 'zmienił(a)', 'tog bort': 'usunął/usunęła' })[a] + ' ' + ({ tidrad: 'wpis czasu', ÄTA: 'pracę dodatkową', projekt: 'projekt', kund: 'klienta', person: 'osobę', offert: 'ofertę', inställning: 'ustawienie' })[c]],
     [/, vecka (\d+)$/, ', week $1', ', tydzień $1']
   ];
   // Mönster med null byggs här, där ordningen eller flera delar behöver översättas.
